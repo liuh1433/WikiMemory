@@ -111,6 +111,8 @@ function App() {
 
   return (
     <div className="app-shell">
+      <div className="liquid-backdrop" data-glisse-backdrop="" aria-hidden="true" />
+
       <Sidebar
         view={view}
         onNavigate={navigate}

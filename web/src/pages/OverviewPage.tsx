@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Button, Glass, Progress } from 'glisse'
 import {
   ArrowUpRight,
   BadgeCheck,
@@ -95,7 +96,9 @@ export function OverviewPage({
 
   return (
     <div className="page overview-page">
-      <section className="hero-card">
+      <section className="hero-card" data-theme="dark">
+        <div className="hero-backdrop" data-glisse-backdrop="" aria-hidden="true" />
+        <Glass className="hero-material" variant="clear" aria-hidden="true" />
         <div className="hero-copy">
           <div className="hero-kicker">
             <span className="kicker-dot" />
@@ -112,15 +115,21 @@ export function OverviewPage({
             每个关键结论都能回到原文证据。
           </p>
           <div className="hero-actions">
-            <button type="button" className="lime-button" onClick={() => onNavigate('wiki')}>
-              <BookOpen size={16} />
+            <Button
+              variant="filled"
+              icon={<BookOpen size={18} />}
+              onClick={() => onNavigate('wiki')}
+              size="lg"
+            >
               打开 Wiki
-              <ArrowUpRight size={15} />
-            </button>
-            <button type="button" className="glass-button" onClick={onUpload}>
-              <Upload size={15} />
+            </Button>
+            <Button
+              icon={<Upload size={18} />}
+              onClick={onUpload}
+              size="lg"
+            >
               上传一份资料
-            </button>
+            </Button>
           </div>
           <div className="hero-footnote">
             <span className="pulse-dot" />
@@ -174,7 +183,12 @@ export function OverviewPage({
         </div>
       </section>
 
-      <section className="stats-grid" aria-label="核心指标">
+      <Glass
+        className="stats-grid"
+        variant="regular"
+        role="group"
+        aria-label="核心指标"
+      >
         <StatCard
           icon={<Layers3 size={18} />}
           label="资料"
@@ -203,9 +217,9 @@ export function OverviewPage({
           delta="人工抽检 · 2,016 条引用"
           kind="cited"
         />
-      </section>
+      </Glass>
 
-      <section className="overview-grid top-grid">
+      <Glass className="overview-grid top-grid" variant="regular">
         <article className="panel graph-panel">
           <div className="panel-head">
             <div>
@@ -213,10 +227,9 @@ export function OverviewPage({
               <h2>主题图谱</h2>
               <p>页面、实体与证据之间的连接；点击节点进入 Wiki。</p>
             </div>
-            <button type="button" className="ghost-button" onClick={() => onNavigate('wiki')}>
+            <Button size="sm" onClick={() => onNavigate('wiki')}>
               打开 Wiki
-              <ArrowUpRight size={14} />
-            </button>
+            </Button>
           </div>
           <KnowledgeGraph activeId="llm-wiki" onSelect={onOpenWiki} />
           <div className="graph-legend">
@@ -272,9 +285,9 @@ export function OverviewPage({
             <ArrowUpRight size={14} />
           </button>
         </article>
-      </section>
+      </Glass>
 
-      <section className="overview-grid bottom-grid">
+      <Glass className="overview-grid bottom-grid" variant="regular">
         <article className="panel recent-panel">
           <div className="panel-head">
             <div>
@@ -334,9 +347,12 @@ export function OverviewPage({
                     <span>{stage.label}</span>
                     <strong>{stage.value}</strong>
                   </div>
-                  <div className="progress-track">
-                    <span style={{ width: stage.width }} />
-                  </div>
+                  <Progress
+                    aria-label={`${stage.label}进度`}
+                    className="pipeline-progress"
+                    value={Number.parseFloat(stage.width)}
+                    max={100}
+                  />
                 </div>
               </div>
             ))}
@@ -349,7 +365,7 @@ export function OverviewPage({
             <span>页面变更只重编译受影响的部分，原始证据保持不变。</span>
           </div>
         </article>
-      </section>
+      </Glass>
     </div>
   )
 }

@@ -1,13 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import {
-  ArrowUpRight,
-  ChevronRight,
-  Clock3,
-  FileSearch,
-  Filter,
-  Upload,
-  X,
-} from 'lucide-react'
+import { Button, Glass, Progress, SegmentedControl, Select } from 'glisse'
+import { ArrowUpRight, ChevronRight, Clock3, FileSearch, Upload, X } from 'lucide-react'
 import { StatusBadge } from '../components/StatusBadge'
 import type { DocKind, DocStatus, Document } from '../data/mock'
 
@@ -39,12 +32,7 @@ function fileLabel(kind: DocKind) {
   return 'MD'
 }
 
-export function DocumentsPage({
-  documents,
-  search,
-  onUpload,
-  onOpenWiki,
-}: DocumentsPageProps) {
+export function DocumentsPage({ documents, search, onUpload, onOpenWiki }: DocumentsPageProps) {
   const [statusFilter, setStatusFilter] = useState<'all' | DocStatus>('all')
   const [kindFilter, setKindFilter] = useState<'all' | DocKind>('all')
   const [selectedDoc, setSelectedDoc] = useState<Document | null>(null)
@@ -59,13 +47,29 @@ export function DocumentsPage({
     [documents],
   )
 
+  const statusItems = statusFilters.map((item) => ({
+    value: item.id,
+    label: (
+      <span className="filter-label">
+        {item.label}
+        <span className="filter-count">{counts[item.id]}</span>
+      </span>
+    ),
+  }))
+
+  const kindItems = [
+    { value: 'all', label: '全部类型' },
+    { value: 'pdf', label: 'PDF' },
+    { value: 'markdown', label: 'Markdown' },
+    { value: 'docx', label: 'DOCX' },
+  ]
+
   const filtered = documents.filter((doc) => {
     const matchesStatus = statusFilter === 'all' || doc.status === statusFilter
     const matchesKind = kindFilter === 'all' || doc.kind === kindFilter
     const query = search.trim().toLowerCase()
     const matchesSearch =
-      !query ||
-      `${doc.title} ${doc.source} ${doc.excerpt}`.toLowerCase().includes(query)
+      !query || `${doc.title} ${doc.source} ${doc.excerpt}`.toLowerCase().includes(query)
     return matchesStatus && matchesKind && matchesSearch
   })
 
@@ -86,10 +90,9 @@ export function DocumentsPage({
           <h1>文档库</h1>
           <p>原始资料按内容哈希版本化；上传后自动解析、抽取 Claim 并编译到 Wiki。</p>
         </div>
-        <button type="button" className="primary-button" onClick={onUpload}>
-          <Upload size={16} />
+        <Button variant="filled" icon={<Upload size={18} />} onClick={onUpload} size="lg">
           上传文档
-        </button>
+        </Button>
       </div>
 
       <div className="doc-summary-row">
@@ -111,40 +114,26 @@ export function DocumentsPage({
         </div>
       </div>
 
-      <section className="panel documents-panel">
+      <Glass className="documents-panel" variant="regular">
         <div className="doc-toolbar">
-          <div className="segmented-tabs" role="tablist" aria-label="按状态筛选">
-            {statusFilters.map((item) => (
-              <button
-                type="button"
-                key={item.id}
-                role="tab"
-                aria-selected={statusFilter === item.id}
-                className={`segment ${statusFilter === item.id ? 'active' : ''}`}
-                onClick={() => setStatusFilter(item.id)}
-              >
-                {item.label}
-                <span>{counts[item.id]}</span>
-              </button>
-            ))}
-          </div>
+          <SegmentedControl
+            aria-label="按状态筛选"
+            className="status-filter"
+            items={statusItems}
+            value={statusFilter}
+            onValueChange={(value) => setStatusFilter(value as 'all' | DocStatus)}
+            size="md"
+          />
 
           <div className="toolbar-right">
-            <label className="select-control">
-              <Filter size={14} />
-              <select
-                value={kindFilter}
-                onChange={(event) =>
-                  setKindFilter(event.target.value as 'all' | DocKind)
-                }
-                aria-label="按文件类型筛选"
-              >
-                <option value="all">全部类型</option>
-                <option value="pdf">PDF</option>
-                <option value="markdown">Markdown</option>
-                <option value="docx">DOCX</option>
-              </select>
-            </label>
+            <Select
+              aria-label="按文件类型筛选"
+              className="kind-filter"
+              items={kindItems}
+              value={kindFilter}
+              onValueChange={(value) => setKindFilter(value as 'all' | DocKind)}
+              size="md"
+            />
             <span className="result-count">{filtered.length} 个结果</span>
           </div>
         </div>
@@ -168,9 +157,7 @@ export function DocumentsPage({
                 onClick={() => setSelectedDoc(doc)}
               >
                 <span className="doc-identity">
-                  <span className={`file-tile ${doc.kind}`}>
-                    {fileLabel(doc.kind)}
-                  </span>
+                  <span className={`file-tile ${doc.kind}`}>{fileLabel(doc.kind)}</span>
                   <span className="doc-title-wrap">
                     <span className="doc-title">{doc.title}</span>
                     <span className="doc-meta">
@@ -181,14 +168,15 @@ export function DocumentsPage({
                 <span className="doc-status-cell">
                   <StatusBadge status={doc.status} />
                   {doc.status === 'compiling' && doc.progress ? (
-                    <span className="inline-progress">
-                      <span style={{ width: `${doc.progress}%` }} />
-                    </span>
+                    <Progress
+                      aria-label={`${doc.title} 编译进度`}
+                      className="inline-progress"
+                      value={doc.progress}
+                      max={100}
+                    />
                   ) : null}
                 </span>
-                <span className="doc-number">
-                  {doc.claims.toLocaleString('zh-CN')}
-                </span>
+                <span className="doc-number">{doc.claims.toLocaleString('zh-CN')}</span>
                 <span className="doc-number">{doc.wikiPages}</span>
                 <span className="doc-time">{doc.updatedAt}</span>
                 <span className="doc-chevron">
@@ -209,7 +197,7 @@ export function DocumentsPage({
           <span>所有来源均可回溯到原始文档</span>
           <span>支持格式：PDF、Markdown、DOCX、HTML、TXT</span>
         </div>
-      </section>
+      </Glass>
 
       {selectedDoc ? (
         <div
@@ -220,123 +208,125 @@ export function DocumentsPage({
           }}
         >
           <aside className="document-drawer" aria-label="文档详情">
-            <div className="drawer-head">
-              <div className="drawer-heading">
-                <span className={`file-tile ${selectedDoc.kind}`}>
-                  {fileLabel(selectedDoc.kind)}
-                </span>
-                <div>
-                  <div className="eyebrow">DOCUMENT DETAIL</div>
-                  <h2>{selectedDoc.title}</h2>
-                </div>
-              </div>
-              <button
-                type="button"
-                className="icon-button light"
-                aria-label="关闭文档详情"
-                onClick={() => setSelectedDoc(null)}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="drawer-meta">
-              <StatusBadge status={selectedDoc.status} />
-              <span>{selectedDoc.source}</span>
-              <span>{selectedDoc.pages} 页</span>
-              <span>{selectedDoc.size}</span>
-            </div>
-
-            <p className="drawer-excerpt">{selectedDoc.excerpt}</p>
-
-            {selectedDoc.status === 'compiling' && selectedDoc.progress ? (
-              <div className="drawer-progress-card">
-                <div className="drawer-progress-head">
-                  <span>编译进行中</span>
-                  <strong>{selectedDoc.progress}%</strong>
-                </div>
-                <div className="progress-track big">
-                  <span style={{ width: `${selectedDoc.progress}%` }} />
-                </div>
-                <span className="drawer-progress-note">
-                  正在更新受影响的页面与检索索引。
-                </span>
-              </div>
-            ) : null}
-
-            <div className="drawer-section">
-              <div className="drawer-section-head">
-                <h3>编译链路</h3>
-                <span>5 个阶段</span>
-              </div>
-              <div className="stage-strip">
-                {selectedDoc.stages.map((stage, index) => (
-                  <div className={`stage-cell ${stage.state}`} key={stage.label}>
-                    <span className="stage-index">{index + 1}</span>
-                    <span className="stage-name">{stage.label}</span>
-                    <span className="stage-detail">{stage.detail}</span>
+            <Glass className="drawer-material" variant="regular" aria-hidden="true" />
+            <div className="drawer-inner">
+              <div className="drawer-head">
+                <div className="drawer-heading">
+                  <span className={`file-tile ${selectedDoc.kind}`}>
+                    {fileLabel(selectedDoc.kind)}
+                  </span>
+                  <div>
+                    <div className="eyebrow">DOCUMENT DETAIL</div>
+                    <h2>{selectedDoc.title}</h2>
                   </div>
-                ))}
+                </div>
+                <Button
+                  icon={<X size={18} />}
+                  aria-label="关闭文档详情"
+                  onClick={() => setSelectedDoc(null)}
+                  size="sm"
+                />
               </div>
-            </div>
 
-            <div className="drawer-section">
-              <div className="drawer-section-head">
-                <h3>抽取的关键 Claim</h3>
-                <span>{selectedDoc.keyClaims.length} 条</span>
+              <div className="drawer-meta">
+                <StatusBadge status={selectedDoc.status} />
+                <span>{selectedDoc.source}</span>
+                <span>{selectedDoc.pages} 页</span>
+                <span>{selectedDoc.size}</span>
               </div>
-              <div className="drawer-claim-list">
-                {selectedDoc.keyClaims.map((claim) => (
-                  <article className="drawer-claim" key={claim.id}>
-                    <p>{claim.text}</p>
-                    <div className="drawer-claim-meta">
-                      <span>{claim.source}</span>
-                      <span>{claim.locator}</span>
-                      <strong>{Math.round(claim.confidence * 100)}%</strong>
+
+              <p className="drawer-excerpt">{selectedDoc.excerpt}</p>
+
+              {selectedDoc.status === 'compiling' && selectedDoc.progress ? (
+                <div className="drawer-progress-card">
+                  <div className="drawer-progress-head">
+                    <span>编译进行中</span>
+                    <strong>{selectedDoc.progress}%</strong>
+                  </div>
+                  <Progress
+                    aria-label="文档编译进度"
+                    className="drawer-progress-bar"
+                    value={selectedDoc.progress}
+                    max={100}
+                  />
+                  <span className="drawer-progress-note">正在更新受影响的页面与检索索引。</span>
+                </div>
+              ) : null}
+
+              <div className="drawer-section">
+                <div className="drawer-section-head">
+                  <h3>编译链路</h3>
+                  <span>5 个阶段</span>
+                </div>
+                <div className="stage-strip">
+                  {selectedDoc.stages.map((stage, index) => (
+                    <div className={`stage-cell ${stage.state}`} key={stage.label}>
+                      <span className="stage-index">{index + 1}</span>
+                      <span className="stage-name">{stage.label}</span>
+                      <span className="stage-detail">{stage.detail}</span>
                     </div>
-                  </article>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
 
-            <div className="drawer-section">
-              <div className="drawer-section-head">
-                <h3>生成的 Wiki 页面</h3>
-                <span>{selectedDoc.generatedPageIds.length} 个</span>
+              <div className="drawer-section">
+                <div className="drawer-section-head">
+                  <h3>抽取的关键 Claim</h3>
+                  <span>{selectedDoc.keyClaims.length} 条</span>
+                </div>
+                <div className="drawer-claim-list">
+                  {selectedDoc.keyClaims.map((claim) => (
+                    <article className="drawer-claim" key={claim.id}>
+                      <p>{claim.text}</p>
+                      <div className="drawer-claim-meta">
+                        <span>{claim.source}</span>
+                        <span>{claim.locator}</span>
+                        <strong>{Math.round(claim.confidence * 100)}%</strong>
+                      </div>
+                    </article>
+                  ))}
+                </div>
               </div>
-              <div className="generated-pages">
-                {selectedDoc.generatedPageIds.map((pageId) => (
-                  <button
-                    type="button"
-                    className="generated-page"
-                    key={pageId}
-                    onClick={() => {
-                      onOpenWiki(pageId)
-                      setSelectedDoc(null)
-                    }}
-                  >
-                    <span>{pageLabels[pageId] ?? pageId}</span>
-                    <ArrowUpRight size={14} />
-                  </button>
-                ))}
-              </div>
-            </div>
 
-            <div className="drawer-footer">
-              <span>来源页面与 Claim 均可从 Wiki 追溯。</span>
-              <button
-                type="button"
-                className="primary-button"
-                onClick={() => {
-                  if (selectedDoc.generatedPageIds[0]) {
-                    onOpenWiki(selectedDoc.generatedPageIds[0])
-                  }
-                  setSelectedDoc(null)
-                }}
-              >
-                在 Wiki 中打开
-                <ArrowUpRight size={15} />
-              </button>
+              <div className="drawer-section">
+                <div className="drawer-section-head">
+                  <h3>生成的 Wiki 页面</h3>
+                  <span>{selectedDoc.generatedPageIds.length} 个</span>
+                </div>
+                <div className="generated-pages">
+                  {selectedDoc.generatedPageIds.map((pageId) => (
+                    <button
+                      type="button"
+                      className="generated-page"
+                      key={pageId}
+                      onClick={() => {
+                        onOpenWiki(pageId)
+                        setSelectedDoc(null)
+                      }}
+                    >
+                      <span>{pageLabels[pageId] ?? pageId}</span>
+                      <ArrowUpRight size={14} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="drawer-footer">
+                <span>来源页面与 Claim 均可从 Wiki 追溯。</span>
+                <Button
+                  variant="filled"
+                  icon={<ArrowUpRight size={18} />}
+                  onClick={() => {
+                    if (selectedDoc.generatedPageIds[0]) {
+                      onOpenWiki(selectedDoc.generatedPageIds[0])
+                    }
+                    setSelectedDoc(null)
+                  }}
+                  size="lg"
+                >
+                  在 Wiki 中打开
+                </Button>
+              </div>
             </div>
           </aside>
         </div>

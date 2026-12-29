@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Button, Glass } from 'glisse'
 import {
   ArrowUp,
   ArrowUpRight,
@@ -187,7 +188,7 @@ export function AskPage({ onOpenWiki }: AskPageProps) {
         </div>
       </div>
 
-      <div className="ask-layout">
+      <Glass className="ask-layout" variant="regular">
         <section className="panel chat-panel">
           <div className="chat-thread">
             {messages.map((message) => {
@@ -276,15 +277,14 @@ export function AskPage({ onOpenWiki }: AskPageProps) {
             <div className="sample-row">
               <span className="sample-label">试试：</span>
               {askPresets.map((preset) => (
-                <button
-                  type="button"
+                <Button
                   key={preset.id}
-                  className="sample-chip"
+                  size="sm"
                   disabled={loading}
                   onClick={() => ask(preset, preset.question)}
                 >
                   {preset.shortQuestion}
-                </button>
+                </Button>
               ))}
             </div>
             <div className="composer-box">
@@ -300,15 +300,16 @@ export function AskPage({ onOpenWiki }: AskPageProps) {
                 placeholder="向知识库提问...（Shift + Enter 换行）"
                 rows={2}
               />
-              <button
-                type="button"
-                className="send-button"
-                disabled={!draft.trim() || loading}
+              <Button
+                variant="filled"
+                icon={<ArrowUp size={18} />}
                 aria-label="发送问题"
+                className="composer-send"
+                disabled={!draft.trim()}
+                loading={loading}
                 onClick={submit}
-              >
-                <ArrowUp size={18} />
-              </button>
+                size="md"
+              />
             </div>
           </div>
         </section>
@@ -378,7 +379,7 @@ export function AskPage({ onOpenWiki }: AskPageProps) {
             <span>证据由 Claim 与 Source Span 强绑定</span>
           </div>
         </aside>
-      </div>
+      </Glass>
     </div>
   )
 }

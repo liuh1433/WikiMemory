@@ -1,0 +1,416 @@
+/*
+ * Glisse integration layer.
+ *
+ * Glisse (0kzh/glisse) supplies the Liquid Glass material and interactions.
+ * This file only carries the WikiMemory theme: a soft cool-iris wallpaper,
+ * Apple-blue accents, compact radii, and layout wrappers for the structural
+ * glass regions.
+ */
+
+:root {
+  --lg-fill: #0071e3;
+  --lg-foreground: rgba(29, 29, 31, 0.92);
+  --lg-muted: rgba(60, 60, 67, 0.6);
+  --lg-glass: rgba(255, 255, 255, 0.5);
+  --lg-glass-clear: rgba(255, 255, 255, 0.16);
+  --lg-sidebar-glass: rgba(255, 255, 255, 0.38);
+  --lg-blur: 20px;
+  --lg-rim-shine: 0.86;
+  --lg-corner-shape: round;
+  --lg-press-stretch: normal;
+}
+
+html,
+body {
+  background-color: #e9eef7;
+}
+
+/* The whole application sits on an iridescent cool wallpaper so the glass
+   always has something real to frost and bend. */
+.liquid-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    radial-gradient(62% 70% at 12% 18%, rgba(151, 194, 255, 0.95) 0%, rgba(151, 194, 255, 0) 62%),
+    radial-gradient(48% 58% at 88% 8%, rgba(218, 190, 255, 0.9) 0%, rgba(218, 190, 255, 0) 58%),
+    radial-gradient(48% 56% at 72% 78%, rgba(255, 191, 219, 0.78) 0%, rgba(255, 191, 219, 0) 60%),
+    radial-gradient(52% 58% at 12% 92%, rgba(172, 239, 224, 0.85) 0%, rgba(172, 239, 224, 0) 62%),
+    linear-gradient(135deg, #edf2fb 0%, #f6f7fd 48%, #fbf3fa 100%);
+}
+
+.liquid-backdrop::before {
+  position: absolute;
+  inset: -18%;
+  background:
+    radial-gradient(closest-side at 42% 46%, rgba(77, 145, 255, 0.3), transparent 74%),
+    radial-gradient(closest-side at 68% 30%, rgba(171, 139, 255, 0.28), transparent 72%),
+    radial-gradient(closest-side at 58% 72%, rgba(255, 151, 191, 0.22), transparent 68%);
+  content: '';
+  filter: blur(46px);
+  transform: translate3d(0, 0, 0);
+}
+
+.liquid-backdrop::after {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.32) 0.75px, transparent 0.75px),
+    radial-gradient(rgba(33, 58, 103, 0.045) 0.75px, transparent 0.75px);
+  background-position: 0 0, 18px 18px;
+  background-size: 36px 36px;
+  content: '';
+  opacity: 0.45;
+}
+
+.app-shell {
+  position: relative;
+  isolation: isolate;
+  background: transparent;
+}
+
+.app-main {
+  position: relative;
+  z-index: 1;
+}
+
+/* Hero: a dark, sculpted backdrop under a clear Glisse lens. */
+.hero-card {
+  isolation: isolate;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.hero-card::before,
+.hero-card::after {
+  display: none;
+}
+
+.hero-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 86% 6%, rgba(10, 132, 255, 0.46), transparent 31%),
+    radial-gradient(circle at 66% 108%, rgba(94, 92, 230, 0.34), transparent 36%),
+    radial-gradient(circle at 14% 0%, rgba(255, 255, 255, 0.09), transparent 28%),
+    linear-gradient(125deg, #111318 0%, #17191f 55%, #101218 100%);
+}
+
+.hero-backdrop::after {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 42px 42px;
+  content: '';
+  mask-image: linear-gradient(to right, transparent 18%, #000 100%);
+}
+
+.hero-material {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: inherit !important;
+}
+
+.hero-copy,
+.hero-card > .compile-stack {
+  position: relative;
+  z-index: 2;
+}
+
+/* Structural regions: the layout keeps its existing CSS, while a Glisse
+   material layer sits underneath the content. */
+.sidebar,
+.topbar {
+  isolation: isolate;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.sidebar {
+  border-right: 0;
+}
+
+.topbar {
+  border-bottom: 0;
+}
+
+.sidebar-material,
+.topbar-material {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 0 !important;
+}
+
+.sidebar-inner,
+.topbar-inner {
+  position: relative;
+  z-index: 1;
+}
+
+.sidebar-inner {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.topbar-inner {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  min-width: 0;
+}
+
+.sidebar-material.lg-glass {
+  --lg-glass: rgba(255, 255, 255, 0.36);
+  --lg-blur: 24px;
+}
+
+.topbar-material.lg-glass {
+  --lg-glass: rgba(247, 249, 255, 0.5);
+  --lg-blur: 22px;
+}
+
+/* Glisse's controls keep their native 28/32/40 heights; only the corner
+   language is aligned with the compact WikiMemory radius scale. */
+.lg-button,
+.lg-input,
+.lg-select,
+.lg-segmented {
+  border-radius: var(--r-md) !important;
+}
+
+.lg-segmented .lg-segmented-lens {
+  border-radius: var(--r-sm) !important;
+}
+
+.lg-dialog-card.lg-glass {
+  border-radius: var(--r-xl) !important;
+}
+
+.status-filter {
+  flex: 0 0 auto;
+}
+
+.filter-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.filter-count {
+  color: var(--muted-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.kind-filter.lg-select {
+  min-width: 128px;
+}
+
+.pipeline-progress.lg-progress,
+.inline-progress.lg-progress,
+.upload-progress.lg-progress,
+.drawer-progress-bar.lg-progress,
+.health-bar.lg-progress {
+  width: 100%;
+  max-width: none;
+}
+
+.pipeline-progress.lg-progress {
+  height: 5px;
+}
+
+.inline-progress.lg-progress {
+  height: 4px;
+}
+
+.upload-progress.lg-progress {
+  height: 6px;
+  margin-top: 14px;
+}
+
+.drawer-progress-bar.lg-progress {
+  height: 6px;
+}
+
+.health-bar.lg-progress {
+  height: 5px;
+}
+
+.composer-send.lg-button {
+  flex: none;
+}
+
+.upload-dialog .upload-body {
+  margin-top: 0;
+}
+
+.upload-description {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* The document drawer is a side sheet (Glisse has no side sheet part), so
+   the material is supplied by a dedicated Glisse layer while the drawer's
+   inner view keeps the scrolling content. */
+.document-drawer {
+  isolation: isolate;
+  padding: 0;
+  overflow: hidden;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.drawer-material {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: inherit !important;
+}
+
+.drawer-material.lg-glass {
+  --lg-glass: rgba(255, 255, 255, 0.72);
+  --lg-blur: 28px;
+}
+
+.drawer-inner {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  padding: clamp(22px, 2.6vw, 30px) clamp(18px, 2.6vw, 32px) clamp(20px, 2.4vw, 28px);
+  overflow-y: auto;
+}
+
+/* Search field is the toolbar's flexible column. */
+.topbar-search.lg-input {
+  width: min(34vw, 380px);
+  max-width: none;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.topbar-search.lg-input kbd {
+  padding: 2px 6px;
+  color: var(--muted);
+  font-family: var(--font-sans);
+  font-size: 10px;
+  background: rgba(255, 255, 255, 0.4);
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+}
+
+.topbar .notification-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.topbar .notification-wrap .notification-dot {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  z-index: 2;
+  width: 7px;
+  height: 7px;
+  pointer-events: none;
+}
+
+/* Hairline separators on the glass groups. */
+.stats-grid > .stat-card + .stat-card {
+  border-left: 1px solid var(--hairline);
+}
+
+.overview-grid > .panel + .panel {
+  border-left: 1px solid var(--hairline);
+}
+
+@media (max-width: 900px) {
+  .topbar-search.lg-input kbd {
+    display: none;
+  }
+}
+
+@media (max-width: 680px) {
+  .topbar .notification-wrap {
+    display: none;
+  }
+}
+
+@media (max-width: 1120px) {
+  .stats-grid > .stat-card {
+    border-top: 1px solid var(--hairline);
+    border-left: 0;
+  }
+
+  .stats-grid > .stat-card:nth-child(-n + 2) {
+    border-top: 0;
+  }
+
+  .stats-grid > .stat-card:nth-child(even) {
+    border-left: 1px solid var(--hairline);
+  }
+
+  .overview-grid > .panel + .panel {
+    border-top: 1px solid var(--hairline);
+    border-left: 0;
+  }
+}
+
+@media (max-width: 680px) {
+  .stats-grid > .stat-card {
+    border-left: 0;
+  }
+
+  .stats-grid > .stat-card + .stat-card {
+    border-top: 1px solid var(--hairline);
+  }
+}
+
+@media (max-width: 900px) {
+  .topbar-inner {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .topbar .topbar-actions {
+    width: 100%;
+  }
+}
+
+@media (max-width: 680px) {
+  .liquid-backdrop::before {
+    filter: blur(58px);
+  }
+
+  .topbar-search.lg-input {
+    width: auto;
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .liquid-backdrop::before {
+    transform: none;
+  }
+}

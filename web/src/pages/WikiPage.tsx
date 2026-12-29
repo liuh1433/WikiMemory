@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Button, Glass, Progress, SegmentedControl } from 'glisse'
 import {
   ArrowUpRight,
   BookOpen,
@@ -68,32 +69,37 @@ export function WikiPage({
             从原始资料编译出的知识视图。{pages.length} 个核心页面，按 Claim 与证据重建。
           </p>
         </div>
-        <div className="segmented-control" role="tablist" aria-label="Wiki 视图">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'pages'}
-            className={tab === 'pages' ? 'active' : ''}
-            onClick={() => setTab('pages')}
-          >
-            <BookOpen size={15} />
-            页面
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'graph'}
-            className={tab === 'graph' ? 'active' : ''}
-            onClick={() => setTab('graph')}
-          >
-            <GitBranch size={15} />
-            图谱
-          </button>
-        </div>
+        <SegmentedControl
+          aria-label="Wiki 视图"
+          className="view-switch"
+          value={tab}
+          onValueChange={(value) => setTab(value as 'pages' | 'graph')}
+          size="md"
+          items={[
+            {
+              value: 'pages',
+              label: (
+                <>
+                  <BookOpen size={15} />
+                  页面
+                </>
+              ),
+            },
+            {
+              value: 'graph',
+              label: (
+                <>
+                  <GitBranch size={15} />
+                  图谱
+                </>
+              ),
+            },
+          ]}
+        />
       </div>
 
       {tab === 'pages' ? (
-        <div className="wiki-layout">
+        <Glass className="wiki-layout" variant="regular">
           <aside className="wiki-index panel">
             <div className="panel-head compact-head">
               <div>
@@ -239,14 +245,17 @@ export function WikiPage({
                   <strong>{selectedPage.evidenceIds.length}</strong>
                 </div>
               </div>
-              <div className="health-bar">
-                <span style={{ width: `${selectedPage.confidence * 100}%` }} />
-              </div>
+              <Progress
+                aria-label="页面健康度"
+                className="health-bar"
+                value={selectedPage.confidence * 100}
+                max={100}
+              />
             </section>
           </aside>
-        </div>
+        </Glass>
       ) : (
-        <div className="wiki-graph-layout">
+        <Glass className="wiki-graph-layout" variant="regular">
           <article className="panel graph-panel large">
             <div className="panel-head">
               <div>
@@ -283,16 +292,15 @@ export function WikiPage({
                 <span key={source}>{source}</span>
               ))}
             </div>
-            <button
-              type="button"
-              className="primary-button"
+            <Button
+              variant="filled"
+              icon={<ArrowUpRight size={18} />}
               onClick={() => setTab('pages')}
             >
               阅读页面
-              <ArrowUpRight size={15} />
-            </button>
+            </Button>
           </aside>
-        </div>
+        </Glass>
       )}
     </div>
   )
