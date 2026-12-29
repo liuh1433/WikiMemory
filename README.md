@@ -15,6 +15,30 @@ M0: project bootstrap. The Go API currently exposes only `GET /healthz`. Databas
 - `pdftotext` (Poppler) and `pandoc` for document parsing
 - Git
 
+## Local services
+
+PostgreSQL 17 with pgvector is provided by Docker Compose. The local image is
+pulled through the Daocloud mirror because direct Docker Hub access timed out
+on this machine.
+
+```powershell
+docker compose up -d db
+```
+
+The database is bound to `127.0.0.1:5432` only. Development credentials:
+
+- database: `wikimemory`
+- user: `wikimemory`
+- password: `wikimemory_dev`
+
+Apply migrations:
+
+```powershell
+go install -tags postgres github.com/golang-migrate/migrate/v4/cmd/migrate@latest
+migrate -path migrations `
+  -database "postgres://wikimemory:wikimemory_dev@127.0.0.1:5432/wikimemory?sslmode=disable" up
+```
+
 ## Run
 
 ```powershell

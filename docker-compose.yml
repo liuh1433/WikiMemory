@@ -1,0 +1,21 @@
+services:
+  db:
+    image: docker.m.daocloud.io/pgvector/pgvector:pg17
+    container_name: wikimemory-db
+    environment:
+      POSTGRES_USER: wikimemory
+      POSTGRES_PASSWORD: wikimemory_dev
+      POSTGRES_DB: wikimemory
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - wikimemory_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wikimemory -d wikimemory"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  wikimemory_pgdata:
