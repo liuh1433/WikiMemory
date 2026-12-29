@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Button, Glass, SearchField } from 'glisse'
-import { Bell, Upload } from 'lucide-react'
+import { Bell, Search, Upload } from 'lucide-react'
 import type { ViewKey } from '../data/mock'
 
 interface TopbarProps {
@@ -41,43 +40,37 @@ export function Topbar({
 
   return (
     <header className="topbar">
-      <Glass className="topbar-material" variant="regular" aria-hidden="true" />
-      <div className="topbar-inner">
-        <div className="breadcrumb">
-          <span>AI 研究库</span>
-          <span className="breadcrumb-slash">/</span>
-          <strong>{labels[view]}</strong>
-        </div>
+      <div className="breadcrumb">
+        <span>AI 研究库</span>
+        <span className="breadcrumb-slash">/</span>
+        <strong>{labels[view]}</strong>
+      </div>
 
-        <div className="topbar-actions">
-          <SearchField
+      <div className="topbar-actions">
+        <div className="search-box">
+          <Search size={16} />
+          <input
             ref={inputRef}
-            className="topbar-search"
             value={search}
-            onValueChange={onSearchChange}
+            onChange={(event) => onSearchChange(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter') onSearchSubmit()
             }}
             placeholder="搜索文档、页面或 Claim..."
             aria-label="搜索文档、页面或 Claim"
-            trailing={<kbd>Ctrl K</kbd>}
-            size="lg"
           />
-
-          <div className="notification-wrap">
-            <Button icon={<Bell size={18} />} aria-label="通知" size="lg" />
-            <span className="notification-dot" />
-          </div>
-
-          <Button
-            variant="filled"
-            icon={<Upload size={18} />}
-            onClick={onUpload}
-            size="lg"
-          >
-            上传文档
-          </Button>
+          <kbd>Ctrl K</kbd>
         </div>
+
+        <button type="button" className="icon-button" aria-label="通知">
+          <Bell size={17} />
+          <span className="notification-dot" />
+        </button>
+
+        <button type="button" className="primary-button compact" onClick={onUpload}>
+          <Upload size={15} />
+          上传文档
+        </button>
       </div>
     </header>
   )

@@ -1,4 +1,3 @@
-import { Button, Glass } from 'glisse'
 import {
   AlertTriangle,
   ArrowUpRight,
@@ -50,7 +49,7 @@ export function ReviewPage({
         </div>
       ) : null}
 
-      <Glass className="conflict-list" variant="regular">
+      <div className="conflict-list">
         {items.map((item) => {
           const isResolved = item.state === 'resolved'
           return (
@@ -138,25 +137,34 @@ export function ReviewPage({
                 </div>
               ) : (
                 <div className="conflict-actions">
-                  <Button
-                    variant="filled"
-                    icon={<Check size={18} />}
+                  <button
+                    type="button"
+                    className="primary-button"
                     onClick={() => onResolve(item.id, '采用新结论')}
                   >
+                    <Check size={15} />
                     采用新结论
-                  </Button>
-                  <Button onClick={() => onResolve(item.id, '保留旧结论')}>
+                  </button>
+                  <button
+                    type="button"
+                    className="ghost-button"
+                    onClick={() => onResolve(item.id, '保留旧结论')}
+                  >
                     保留旧结论
-                  </Button>
-                  <Button onClick={() => onResolve(item.id, '标记待确认')}>
+                  </button>
+                  <button
+                    type="button"
+                    className="text-button subtle"
+                    onClick={() => onResolve(item.id, '标记待确认')}
+                  >
                     标记待确认
-                  </Button>
+                  </button>
                 </div>
               )}
             </article>
           )
         })}
-      </Glass>
+      </div>
 
       <div className="review-footnote">
         <AlertTriangle size={14} />

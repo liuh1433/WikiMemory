@@ -1,4 +1,3 @@
-import { Glass } from 'glisse'
 import {
   BookOpen,
   ChevronDown,
@@ -29,78 +28,84 @@ const navItems: {
   { id: 'review', label: '审核', icon: ShieldAlert },
 ]
 
-export function Sidebar({ view, onNavigate, documentCount, pendingReviews }: SidebarProps) {
+export function Sidebar({
+  view,
+  onNavigate,
+  documentCount,
+  pendingReviews,
+}: SidebarProps) {
   return (
     <aside className="sidebar">
-      <Glass className="sidebar-material" variant="regular" aria-hidden="true" />
-      <div className="sidebar-inner">
-        <div className="brand">
-          <div className="brand-mark" aria-hidden="true">
-            <span>W</span>
-            <span className="brand-mark-dot" />
-          </div>
-          <div className="brand-copy">
-            <div className="brand-name">WikiMemory</div>
-            <div className="brand-tagline">compiled knowledge</div>
-          </div>
+      <div className="brand">
+        <div className="brand-mark" aria-hidden="true">
+          <span>W</span>
+          <span className="brand-mark-dot" />
         </div>
-
-        <button type="button" className="workspace-switch">
-          <span className="workspace-avatar">AI</span>
-          <span className="workspace-copy">
-            <span className="workspace-title">AI 研究库</span>
-            <span className="workspace-meta">个人空间</span>
-          </span>
-          <ChevronDown size={15} />
-        </button>
-
-        <div className="sidebar-section-label">工作台</div>
-        <nav className="nav-list" aria-label="主导航">
-          {navItems.map((item) => {
-            const Icon = item.icon
-            const isActive = view === item.id
-            const count =
-              item.id === 'documents' ? documentCount : item.id === 'review' ? pendingReviews : null
-
-            return (
-              <button
-                type="button"
-                key={item.id}
-                className={`nav-item ${isActive ? 'active' : ''}`}
-                aria-current={isActive ? 'page' : undefined}
-                aria-label={item.label}
-                title={item.label}
-                onClick={() => onNavigate(item.id)}
-              >
-                <Icon size={17} strokeWidth={isActive ? 2.2 : 1.8} />
-                <span className="nav-label">{item.label}</span>
-                {count ? <span className="nav-count">{count}</span> : null}
-              </button>
-            )
-          })}
-        </nav>
-
-        <div className="sidebar-spacer" />
-
-        <div className="compile-health">
-          <div className="health-head">
-            <span className="health-dot" />
-            编译队列正常
-          </div>
-          <div className="health-copy">
-            <Sparkles size={13} />
-            <span>2 个任务进行中</span>
-          </div>
+        <div className="brand-copy">
+          <div className="brand-name">WikiMemory</div>
+          <div className="brand-tagline">compiled knowledge</div>
         </div>
+      </div>
 
-        <div className="profile">
-          <div className="profile-avatar">LS</div>
-          <div className="profile-copy">
-            <div className="profile-name">林深</div>
-            <div className="profile-role">个人开发者</div>
-          </div>
-          <ChevronDown size={15} />
+      <button type="button" className="workspace-switch">
+        <span className="workspace-avatar">AI</span>
+        <span className="workspace-copy">
+          <span className="workspace-title">AI 研究库</span>
+          <span className="workspace-meta">个人空间</span>
+        </span>
+        <ChevronDown size={15} />
+      </button>
+
+      <div className="sidebar-section-label">工作台</div>
+      <nav className="nav-list" aria-label="主导航">
+        {navItems.map((item) => {
+          const Icon = item.icon
+          const isActive = view === item.id
+          const count =
+            item.id === 'documents'
+              ? documentCount
+              : item.id === 'review'
+                ? pendingReviews
+                : null
+
+          return (
+            <button
+              type="button"
+              key={item.id}
+              className={`nav-item ${isActive ? 'active' : ''}`}
+              aria-current={isActive ? 'page' : undefined}
+              aria-label={item.label}
+              title={item.label}
+              onClick={() => onNavigate(item.id)}
+            >
+              <Icon size={17} strokeWidth={isActive ? 2.2 : 1.8} />
+              <span className="nav-label">{item.label}</span>
+              {count ? <span className="nav-count">{count}</span> : null}
+            </button>
+          )
+        })}
+      </nav>
+
+      <div className="sidebar-spacer" />
+
+      <div className="compile-health">
+        <div className="health-head">
+          <span className="health-dot" />
+          编译队列正常
         </div>
+        <div className="health-copy">
+          <Sparkles size={13} />
+          <span>2 个任务进行中</span>
+        </div>
+      </div>
+
+      <div className="profile">
+        <div className="profile-avatar">LS</div>
+        <div className="profile-copy">
+          <div className="profile-name">林深</div>
+          <div className="profile-role">个人开发者</div>
+        </div>
+        <ChevronDown size={15} />
       </div>
     </aside>
   )

@@ -10,7 +10,7 @@ M0: project bootstrap plus a local frontend prototype. The Go API currently expo
 
 ## Frontend
 
-The React/Vite frontend lives in [`web/`](web/). It currently uses local sample data. Its liquid-glass shell and controls use [Glisse](https://github.com/0kzh/glisse); details are in [`web/README.md`](web/README.md).
+The React/Vite frontend lives in [`web/`](web/). It currently uses local sample data. The visual direction follows the Apple-style Liquid Glass skill referenced in [`web/README.md`](web/README.md).
 
 ```powershell
 cd web

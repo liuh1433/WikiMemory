@@ -485,11 +485,10 @@ select:focus-visible,
 }
 
 .panel {
-  min-width: 0;
-  background: transparent;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
+  background: var(--surface);
+  border: 1px solid rgba(0, 0, 0, 0.045);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
 }
 
 .panel-head h2 {
@@ -674,15 +673,17 @@ select:focus-visible,
 /* ---------------- stats strip ---------------- */
 
 .stats-grid {
-  gap: 0;
+  gap: 1px;
   overflow: hidden;
+  background: var(--hairline);
   border-radius: 22px;
+  box-shadow: var(--shadow);
 }
 
 .stat-card,
 .stat-card:hover {
   padding: 18px 21px 17px;
-  background: transparent;
+  background: var(--surface);
   border: 0;
   border-radius: 0;
   box-shadow: none;
@@ -738,20 +739,19 @@ select:focus-visible,
 /* ---------------- unified overview surfaces ---------------- */
 
 .overview-grid {
-  gap: 0;
+  gap: 1px;
   overflow: hidden;
+  background: var(--hairline);
+  border: 1px solid rgba(0, 0, 0, 0.04);
   border-radius: 22px;
+  box-shadow: var(--shadow);
 }
 
 .overview-grid > .panel {
-  background: transparent;
+  background: var(--surface);
   border: 0;
   border-radius: 0;
   box-shadow: none;
-}
-
-.pipeline-panel {
-  background: transparent;
 }
 
 .graph-panel,
@@ -1247,7 +1247,10 @@ select:focus-visible,
 .wiki-layout {
   gap: 0;
   overflow: hidden;
+  background: var(--surface);
+  border: 1px solid rgba(0, 0, 0, 0.04);
   border-radius: 22px;
+  box-shadow: var(--shadow);
 }
 
 .wiki-index,
@@ -1430,7 +1433,10 @@ select:focus-visible,
 .wiki-graph-layout {
   gap: 0;
   overflow: hidden;
+  background: var(--surface);
+  border: 1px solid rgba(0, 0, 0, 0.04);
   border-radius: 22px;
+  box-shadow: var(--shadow);
 }
 
 .wiki-graph-layout > .panel {
@@ -1490,7 +1496,10 @@ select:focus-visible,
 .ask-layout {
   gap: 0;
   overflow: hidden;
+  background: var(--surface);
+  border: 1px solid rgba(0, 0, 0, 0.04);
   border-radius: 22px;
+  box-shadow: var(--shadow);
 }
 
 .chat-panel,
@@ -1791,13 +1800,16 @@ select:focus-visible,
 .conflict-list {
   gap: 0;
   overflow: hidden;
+  background: var(--surface);
+  border: 1px solid rgba(0, 0, 0, 0.04);
   border-radius: 22px;
+  box-shadow: var(--shadow);
 }
 
 .conflict-card,
 .conflict-card.resolved {
   padding: 26px 28px;
-  background: transparent;
+  background: var(--surface);
   border: 0;
   border-radius: 0;
   box-shadow: none;
@@ -1808,7 +1820,7 @@ select:focus-visible,
 }
 
 .conflict-card.resolved {
-  background: rgba(255, 255, 255, 0.14);
+  background: var(--surface-2);
 }
 
 .conflict-head h2 {
