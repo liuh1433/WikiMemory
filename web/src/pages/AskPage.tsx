@@ -31,17 +31,16 @@ function makeFallback(question: string): AskPreset {
     question,
     shortQuestion: question,
     latency: '0.4s',
-    evidenceIds: ['e3'],
-    wikiPageId: 'llm-wiki',
+    evidenceIds: [],
     blocks: [
       {
         kind: 'callout',
         tone: 'info',
-        text: '当前是前端 Mock 演示：只内置了 4 个预置问题，自定义问题不会真正触发检索。接入后端后，这里会基于 Claim 与 Source Span 生成带引用的回答。',
+        text: '当前知识库里还没有足够的证据回答这个问题。',
       },
       {
         kind: 'paragraph',
-        text: '先试试下面的问题，或打开 Wiki 看看编译后的知识。[[e3]]',
+        text: '可以换一种问法，或者先补充相关资料。',
       },
     ],
   }
@@ -116,7 +115,7 @@ export function AskPage({ onOpenWiki }: AskPageProps) {
   ])
   const [draft, setDraft] = useState('')
   const [loading, setLoading] = useState(false)
-  const [activeEvidenceId, setActiveEvidenceId] = useState('e3')
+  const [activeEvidenceId, setActiveEvidenceId] = useState<string | null>('e3')
   const timerRef = useRef<number | null>(null)
   const endRef = useRef<HTMLDivElement>(null)
 
@@ -125,6 +124,7 @@ export function AskPage({ onOpenWiki }: AskPageProps) {
     .find((message) => message.role === 'assistant' && message.preset)
   const latestAssistantId = latestAssistant?.id
   const activePreset = latestAssistant?.preset
+  const evidenceCount = activePreset?.evidenceIds.length ?? 0
   const activeEvidence = evidence.find((item) => item.id === activeEvidenceId)
 
   useEffect(() => {
@@ -151,7 +151,7 @@ export function AskPage({ onOpenWiki }: AskPageProps) {
     ])
     setDraft('')
     setLoading(true)
-    setActiveEvidenceId(preset.evidenceIds[0] ?? 'e3')
+    setActiveEvidenceId(preset.evidenceIds[0] ?? null)
 
     timerRef.current = window.setTimeout(() => {
       setMessages((current) =>
@@ -258,10 +258,12 @@ export function AskPage({ onOpenWiki }: AskPageProps) {
                           <ArrowUpRight size={13} />
                         </button>
                       ) : null}
-                      <span className="answer-note">
-                        <BadgeCheck size={14} />
-                        引用已校验
-                      </span>
+                      {preset.evidenceIds.length > 0 ? (
+                        <span className="answer-note">
+                          <BadgeCheck size={14} />
+                          引用已校验
+                        </span>
+                      ) : null}
                     </div>
                   </div>
                 </div>
@@ -308,10 +310,6 @@ export function AskPage({ onOpenWiki }: AskPageProps) {
                 <ArrowUp size={18} />
               </button>
             </div>
-            <div className="composer-foot">
-              <span>Mock 演示 · 回答由前端预置</span>
-              <span>不会调用真实模型</span>
-            </div>
           </div>
         </section>
 
@@ -321,37 +319,45 @@ export function AskPage({ onOpenWiki }: AskPageProps) {
               <div className="eyebrow">EVIDENCE</div>
               <h2>证据面板</h2>
             </div>
-            <span className="count-bubble">{activePreset?.evidenceIds.length ?? 0}</span>
+            <span className="count-bubble">{evidenceCount}</span>
           </div>
 
-          <div className="evidence-list">
-            {(activePreset?.evidenceIds ?? []).map((id) => {
-              const item = evidence.find((entry) => entry.id === id)
-              if (!item) return null
-              const isActive = activeEvidenceId === id
-              return (
-                <button
-                  type="button"
-                  key={item.id}
-                  className={`evidence-card ${isActive ? 'active' : ''}`}
-                  onClick={() => setActiveEvidenceId(item.id)}
-                >
-                  <div className="evidence-card-top">
-                    <span className="evidence-status">
-                      <i />
-                      直接支持
-                    </span>
-                    <span className="evidence-confidence">
-                      {Math.round(item.confidence * 100)}%
-                    </span>
-                  </div>
-                  <div className="evidence-label">{item.label}</div>
-                  <div className="evidence-locator">{item.locator}</div>
-                  <blockquote>{item.quote}</blockquote>
-                </button>
-              )
-            })}
-          </div>
+          {evidenceCount > 0 ? (
+            <div className="evidence-list">
+              {(activePreset?.evidenceIds ?? []).map((id) => {
+                const item = evidence.find((entry) => entry.id === id)
+                if (!item) return null
+                const isActive = activeEvidenceId === id
+                return (
+                  <button
+                    type="button"
+                    key={item.id}
+                    className={`evidence-card ${isActive ? 'active' : ''}`}
+                    onClick={() => setActiveEvidenceId(item.id)}
+                  >
+                    <div className="evidence-card-top">
+                      <span className="evidence-status">
+                        <i />
+                        直接支持
+                      </span>
+                      <span className="evidence-confidence">
+                        {Math.round(item.confidence * 100)}%
+                      </span>
+                    </div>
+                    <div className="evidence-label">{item.label}</div>
+                    <div className="evidence-locator">{item.locator}</div>
+                    <blockquote>{item.quote}</blockquote>
+                  </button>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="evidence-empty">
+              <Quote size={22} />
+              <strong>暂无相关证据</strong>
+              <span>换一种问法，或先补充相关资料。</span>
+            </div>
+          )}
 
           {activeEvidence ? (
             <div className="evidence-detail">

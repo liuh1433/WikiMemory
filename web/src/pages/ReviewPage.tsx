@@ -168,9 +168,7 @@ export function ReviewPage({
 
       <div className="review-footnote">
         <AlertTriangle size={14} />
-        <span>
-          Mock 交互：这里只修改前端状态；接入后端后，裁决会写入 event log 并触发页面重编译。
-        </span>
+        <span>裁决会记录为事件，并触发受影响页面重新编译。</span>
       </div>
     </div>
   )

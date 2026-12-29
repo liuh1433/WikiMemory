@@ -172,16 +172,13 @@ export function UploadModal({
               </span>
               <div>
                 <strong>{fileName}</strong>
-                <span>
-                  {fileSize} · 本地演示文件
-                </span>
+                <span>{fileSize} · 本地文件</span>
               </div>
               <Check size={16} />
             </div>
 
             <div className="upload-tip">
-              这里只模拟 UI 流程，不会真正上传到后端；接入后会进入真实的
-              `POST /api/v1/documents`。
+              解析完成后自动抽取 Claim，并更新受影响的 Wiki 页面。
             </div>
 
             <div className="upload-actions">

@@ -62,14 +62,7 @@ export function Topbar({
           <kbd>Ctrl K</kbd>
         </div>
 
-        <span className="mock-pill">M0 · WIREFRAME</span>
-
-        <button
-          type="button"
-          className="icon-button"
-          aria-label="通知"
-          title="演示模式：通知中心尚未接入"
-        >
+        <button type="button" className="icon-button" aria-label="通知">
           <Bell size={17} />
           <span className="notification-dot" />
         </button>

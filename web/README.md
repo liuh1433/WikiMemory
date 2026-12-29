@@ -1,4 +1,4 @@
-# WikiMemory Frontend (Mock Demo)
+# WikiMemory Frontend
 
 React + TypeScript + Vite frontend for reviewing the layout and interaction model before backend integration.
 
@@ -11,9 +11,9 @@ pnpm dev --host 127.0.0.1 --port 5173
 
 Open <http://127.0.0.1:5173/>.
 
-![Wireframe overview](screenshots/overview.png)
+![Overview](screenshots/overview.png)
 
-The `screenshots/` folder contains wireframe snapshots of the overview and ask views. They are generated from the mock app and can be removed or refreshed when the visual design changes.
+The `screenshots/` folder contains snapshots of the overview and ask views. They are generated from the frontend and can be refreshed when the design changes.
 
 ## Demo routes
 
@@ -25,9 +25,9 @@ The `screenshots/` folder contains wireframe snapshots of the overview and ask v
 | `#/ask` | question/answer flow, selectable citations, evidence panel |
 | `#/review` | conflict comparison and resolution actions |
 
-All data is local mock data in [`src/data/mock.ts`](src/data/mock.ts). There is no backend call yet.
+All data is local sample data in [`src/data/mock.ts`](src/data/mock.ts). Backend integration is next.
 
-Mock interactions that work:
+Interactions that work:
 
 - upload a file and simulate the five-stage compile pipeline;
 - open a document and inspect its claims and generated pages;
@@ -35,9 +35,9 @@ Mock interactions that work:
 - ask preset questions and inspect linked evidence;
 - resolve a conflict in the review queue.
 
-## Wireframe mode
+## Visual direction
 
-The current UI is deliberately monochrome: no colour, no rounded corners, dashed borders. The wireframe overrides live in [`src/wireframe.css`](src/wireframe.css) and are imported after the base styles in [`src/main.tsx`](src/main.tsx). Remove that import when moving back to the visual design layer.
+The Apple-style visual pass follows [naplesblue/apple-design-skill](https://github.com/naplesblue/apple-design-skill) for layout and Liquid Glass discipline, and [emilkowalski/skills](https://github.com/emilkowalski/skills) `apple-design` for interaction and motion principles. Corners are intentionally square (`border-radius: 0`) while the typography, surface hierarchy, hairlines, and materials remain Apple-inspired. The theme tokens and overrides live in [`src/apple.css`](src/apple.css) and are imported after the base layout styles in [`src/main.tsx`](src/main.tsx).
 
 ## Checks
 

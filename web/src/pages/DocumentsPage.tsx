@@ -206,7 +206,7 @@ export function DocumentsPage({
         </div>
 
         <div className="table-footnote">
-          <span>Mock 数据 · 上传与编译流程为本地模拟</span>
+          <span>所有来源均可回溯到原始文档</span>
           <span>支持格式：PDF、Markdown、DOCX、HTML、TXT</span>
         </div>
       </section>
@@ -283,7 +283,7 @@ export function DocumentsPage({
             <div className="drawer-section">
               <div className="drawer-section-head">
                 <h3>抽取的关键 Claim</h3>
-                <span>{selectedDoc.keyClaims.length} 条示例</span>
+                <span>{selectedDoc.keyClaims.length} 条</span>
               </div>
               <div className="drawer-claim-list">
                 {selectedDoc.keyClaims.map((claim) => (

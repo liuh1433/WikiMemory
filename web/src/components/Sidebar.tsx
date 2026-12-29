@@ -6,7 +6,6 @@ import {
   MessageSquare,
   ShieldAlert,
   Sparkles,
-  Siren,
 } from 'lucide-react'
 import type { ViewKey } from '../data/mock'
 
@@ -52,7 +51,7 @@ export function Sidebar({
         <span className="workspace-avatar">AI</span>
         <span className="workspace-copy">
           <span className="workspace-title">AI 研究库</span>
-          <span className="workspace-meta">个人空间 · Demo</span>
+          <span className="workspace-meta">个人空间</span>
         </span>
         <ChevronDown size={15} />
       </button>
@@ -92,18 +91,12 @@ export function Sidebar({
       <div className="compile-health">
         <div className="health-head">
           <span className="health-dot" />
-          Compiler healthy
+          编译队列正常
         </div>
         <div className="health-copy">
           <Sparkles size={13} />
-          <span>本地演示环境 · 2 个任务进行中</span>
+          <span>2 个任务进行中</span>
         </div>
-      </div>
-
-      <div className="sidebar-section-label">演示数据</div>
-      <div className="demo-note">
-        <Siren size={15} />
-        <span>所有内容为 mock，尚未连接后端。</span>
       </div>
 
       <div className="profile">

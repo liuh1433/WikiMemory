@@ -6,11 +6,11 @@ The project ingests documents, extracts traceable claims, maintains a compiled M
 
 ## Status
 
-M0: project bootstrap plus a local frontend mock demo. The Go API currently exposes only `GET /healthz`. Database jobs, ingestion, and wiki compilation are next.
+M0: project bootstrap plus a local frontend prototype. The Go API currently exposes only `GET /healthz`. Database jobs, ingestion, and wiki compilation are next.
 
-## Frontend mock demo
+## Frontend
 
-The React/Vite demo lives in [`web/`](web/). It uses local mock data and does not call the Go API yet. The current UI is a monochrome, dashed-border wireframe for reviewing layout and flow.
+The React/Vite frontend lives in [`web/`](web/). It currently uses local sample data. The visual direction follows the Apple-style Liquid Glass skill referenced in [`web/README.md`](web/README.md).
 
 ```powershell
 cd web

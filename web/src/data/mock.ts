@@ -931,7 +931,7 @@ export const uploadDemoDocument: Omit<Document, 'id' | 'updatedAt'> = {
   status: 'compiled',
   progress: 100,
   source: '本地演示文件',
-  excerpt: '用于演示上传→编译→生成页面的模拟文档。',
+  excerpt: '补充记忆类型、上下文预算与写入历史的说明。',
   stages: [
     { label: '解析', state: 'done', detail: '5 个 section' },
     { label: '抽取', state: 'done', detail: '18 条 Claim' },
