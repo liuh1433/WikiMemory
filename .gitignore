@@ -13,6 +13,7 @@
 /data/
 /vault/
 /tmp/
+/.tmp/
 
 # Editor/OS files
 .vscode/

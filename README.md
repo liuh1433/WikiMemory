@@ -6,7 +6,19 @@ The project ingests documents, extracts traceable claims, maintains a compiled M
 
 ## Status
 
-M0: project bootstrap. The Go API currently exposes only `GET /healthz`. Database jobs, ingestion, and wiki compilation are next.
+M0: project bootstrap plus a local frontend mock demo. The Go API currently exposes only `GET /healthz`. Database jobs, ingestion, and wiki compilation are next.
+
+## Frontend mock demo
+
+The React/Vite demo lives in [`web/`](web/). It uses local mock data and does not call the Go API yet. The current UI is a monochrome, dashed-border wireframe for reviewing layout and flow.
+
+```powershell
+cd web
+pnpm install
+pnpm dev --host 127.0.0.1 --port 5173
+```
+
+Open <http://127.0.0.1:5173/> and use the sidebar to move through overview, documents, Wiki, ask, and review. See [`web/README.md`](web/README.md) for routes and mock interactions.
 
 ## Requirements
 
