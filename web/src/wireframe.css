@@ -61,6 +61,10 @@ svg {
   color: inherit !important;
 }
 
+::-webkit-scrollbar-thumb {
+  border-radius: 0 !important;
+}
+
 .node-halo {
   background: transparent !important;
 }

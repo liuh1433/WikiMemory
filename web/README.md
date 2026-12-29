@@ -11,6 +11,10 @@ pnpm dev --host 127.0.0.1 --port 5173
 
 Open <http://127.0.0.1:5173/>.
 
+![Wireframe overview](screenshots/overview.png)
+
+The `screenshots/` folder contains wireframe snapshots of the overview and ask views. They are generated from the mock app and can be removed or refreshed when the visual design changes.
+
 ## Demo routes
 
 | Route | What to review |
