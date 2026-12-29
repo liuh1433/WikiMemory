@@ -2312,15 +2312,442 @@ select:focus-visible,
   }
 }
 
-/* Rectilinear variant: Apple typography, materials and rhythm with sharp corners. */
+/* Softened rectilinear variant: the Apple surface and material system,
+   with deliberately compact radii and generous breathing room. */
+:root {
+  --r-xs: 4px;
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+  --r-xl: 16px;
+}
+
 *,
 *::before,
 *::after {
-  border-radius: 0 !important;
+  border-radius: var(--r-xs) !important;
 }
 
 ::-webkit-scrollbar-thumb {
+  border-radius: var(--r-xs) !important;
+}
+
+/* Structural regions stay flush to the shell. */
+html,
+body,
+.app-shell,
+.app-main,
+.main-content,
+.view-transition,
+.page,
+.topbar,
+.sidebar,
+.drawer-backdrop,
+.modal-backdrop {
   border-radius: 0 !important;
+}
+
+/* A quiet intermediate radius scale: softer than square, never pill-shaped. */
+.panel,
+.documents-panel,
+.stats-grid,
+.overview-grid,
+.wiki-layout,
+.wiki-graph-layout,
+.ask-layout,
+.conflict-list {
+  border-radius: var(--r-lg) !important;
+}
+
+.panel > .panel,
+.overview-grid > .panel,
+.wiki-graph-layout > .panel,
+.ask-layout > .panel,
+.stats-grid > .stat-card,
+.conflict-list > .conflict-card,
+.overview-grid > .panel > .panel {
+  border-radius: 0 !important;
+}
+
+.wiki-index,
+.wiki-sheet,
+.wiki-side,
+.chat-panel,
+.chat-composer,
+.evidence-panel,
+.chat-thread,
+.graph-side {
+  border-radius: 0 !important;
+}
+
+.hero-card,
+.upload-modal {
+  border-radius: var(--r-xl) !important;
+}
+
+.document-drawer {
+  border-radius: var(--r-xl) 0 0 var(--r-xl) !important;
+}
+
+.toast,
+.compile-stack,
+.drop-zone {
+  border-radius: var(--r-lg) !important;
+}
+
+.graph-frame,
+.graph-frame.large,
+.graph-side-links span,
+.workspace-switch,
+.compile-health,
+.review-summary,
+.claim-panel,
+.claim-panel.new,
+.evidence-detail,
+.answer-callout,
+.answer-callout.info,
+.conflict-callout,
+.upload-tip,
+.processing-file,
+.file-preview,
+.done-stats div {
+  border-radius: var(--r-md) !important;
+}
+
+.search-box,
+.composer-box,
+.workspace-switch,
+.drop-zone {
+  border-radius: var(--r-md) !important;
+}
+
+.primary-button,
+.ghost-button,
+.lime-button,
+.glass-button,
+.icon-button,
+.nav-item,
+.segment,
+.segmented-tabs,
+.segmented-control,
+.select-control,
+.sample-chip,
+.type-chip,
+.citation-pill,
+.status-badge,
+.summary-pill,
+.generated-page,
+.stage-cell,
+.stage-cell.done,
+.stage-cell.active,
+.drawer-claim,
+.file-tile,
+.stack-chip,
+.stack-icon,
+.node-label,
+.evidence-card,
+.conflict-note,
+.review-summary,
+.upload-step-index,
+.stage-index,
+.upload-progress-track,
+.progress-track,
+.health-bar,
+.inline-progress {
+  border-radius: var(--r-md) !important;
+}
+
+.brand-mark,
+.workspace-avatar,
+.profile-avatar,
+.assistant-avatar,
+.brand-mark-dot {
+  border-radius: var(--r-md) !important;
+}
+
+.status-badge,
+.type-chip,
+.citation-pill,
+.sample-chip,
+.summary-pill,
+.count-bubble,
+.page-dot,
+.upload-progress-track,
+.progress-track,
+.health-bar,
+.inline-progress {
+  border-radius: var(--r-sm) !important;
+}
+
+.count-bubble {
+  border-radius: var(--r-sm) !important;
+}
+
+.upload-step-index,
+.stage-index {
+  border-radius: var(--r-sm) !important;
+}
+
+.node-dot,
+.health-dot,
+.pulse-dot,
+.severity-dot,
+.legend-dot,
+.kicker-dot,
+.notification-dot,
+.evidence-status i,
+.typing-dots i,
+.brand-mark-dot,
+.assistant-dot {
+  border-radius: 50% !important;
+}
+
+.done-mark {
+  border-radius: 50% !important;
+}
+
+.hero-card::before {
+  border-radius: 50% !important;
+}
+
+/* Breathing room: wider page gutters, taller rows, more generous panels. */
+.main-content {
+  padding: clamp(26px, 2.6vw, 38px) clamp(18px, 2.8vw, 42px) clamp(56px, 5vw, 80px);
+}
+
+.page {
+  gap: clamp(24px, 2vw, 32px);
+}
+
+.topbar {
+  min-height: 68px;
+  padding: 14px clamp(18px, 2.8vw, 42px);
+}
+
+.topbar-actions {
+  gap: 9px;
+}
+
+.search-box {
+  height: 38px;
+  padding: 0 14px;
+}
+
+.icon-button {
+  width: 38px;
+  height: 38px;
+}
+
+.primary-button.compact {
+  min-height: 38px;
+  padding: 0 16px;
+}
+
+.sidebar {
+  padding: 26px 18px 24px;
+}
+
+.brand {
+  padding-bottom: 30px;
+}
+
+.workspace-switch {
+  margin-bottom: 30px;
+  padding: 9px;
+}
+
+.sidebar-section-label {
+  margin-bottom: 11px;
+}
+
+.nav-list {
+  gap: 4px;
+}
+
+.nav-item {
+  padding: 10px 12px;
+}
+
+.compile-health {
+  margin-bottom: 24px;
+  padding: 14px;
+}
+
+.profile {
+  padding-top: 18px;
+}
+
+.page-heading {
+  padding: 2px;
+}
+
+.page-heading p {
+  max-width: 64ch;
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+
+.page-heading h1 {
+  margin-bottom: 2px;
+}
+
+.hero-card {
+  gap: clamp(28px, 3.5vw, 44px);
+  padding: clamp(30px, 3.3vw, 46px) clamp(24px, 3.3vw, 46px);
+}
+
+.hero-copy h1 {
+  margin: 22px 0 18px;
+}
+
+.hero-copy p {
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.hero-actions {
+  gap: 12px;
+  margin-top: 30px;
+}
+
+.hero-footnote {
+  margin-top: 28px;
+}
+
+.compile-stack {
+  padding: 18px;
+}
+
+.stack-chip {
+  padding: 14px;
+}
+
+.stats-grid {
+  margin-top: 0;
+}
+
+.stat-card,
+.stat-card:hover {
+  padding: clamp(22px, 2vw, 28px) clamp(22px, 2.2vw, 28px) clamp(20px, 1.8vw, 26px);
+}
+
+.stat-value {
+  margin-top: 14px;
+}
+
+.stat-delta {
+  margin-top: 8px;
+}
+
+.panel-head {
+  margin-bottom: 18px;
+}
+
+.graph-panel,
+.review-panel,
+.recent-panel,
+.pipeline-panel {
+  padding: clamp(24px, 2.2vw, 32px);
+}
+
+.graph-panel .panel-head {
+  margin-bottom: 20px;
+}
+
+.review-preview {
+  padding: 16px 0;
+}
+
+.recent-row {
+  padding: 14px 0;
+}
+
+.documents-panel {
+  padding: clamp(24px, 2vw, 30px) clamp(22px, 2vw, 30px) 20px;
+}
+
+.doc-toolbar {
+  padding-bottom: 18px;
+}
+
+.doc-table-head {
+  padding-top: 12px;
+  padding-bottom: 13px;
+}
+
+.doc-row {
+  min-height: 72px;
+  padding: 12px 10px;
+}
+
+.table-footnote {
+  padding-top: 18px;
+}
+
+.wiki-index {
+  padding: clamp(24px, 2vw, 30px) clamp(15px, 1.6vw, 20px);
+}
+
+.wiki-sheet {
+  padding: clamp(28px, 2.8vw, 40px) clamp(24px, 2.8vw, 42px) clamp(22px, 2vw, 32px);
+}
+
+.wiki-side {
+  gap: 24px;
+  padding: clamp(24px, 2vw, 30px) clamp(18px, 1.6vw, 22px);
+}
+
+.page-index-list {
+  gap: 5px;
+}
+
+.page-index-item {
+  padding: 10px 9px;
+}
+
+.chat-thread {
+  gap: 28px;
+  padding: clamp(22px, 2.2vw, 34px) clamp(18px, 2.4vw, 36px) 24px;
+}
+
+.evidence-panel {
+  padding: clamp(22px, 2vw, 28px) clamp(18px, 1.6vw, 22px) 18px;
+}
+
+.evidence-card {
+  padding: 16px 12px;
+}
+
+.evidence-detail {
+  padding: 16px;
+}
+
+.conflict-card,
+.conflict-card.resolved {
+  padding: clamp(24px, 2.4vw, 34px) clamp(20px, 2.4vw, 36px) clamp(22px, 2.2vw, 30px);
+}
+
+.upload-modal {
+  padding: clamp(22px, 2.6vw, 30px) clamp(18px, 2.6vw, 32px) clamp(20px, 2.4vw, 28px);
+}
+
+.document-drawer {
+  padding: clamp(22px, 2.6vw, 30px) clamp(18px, 2.6vw, 32px) clamp(20px, 2.4vw, 28px);
+}
+
+.review-summary {
+  padding: 4px;
+}
+
+.review-summary > div {
+  padding: 8px 15px;
+}
+
+.chat-panel,
+.evidence-panel {
+  height: clamp(560px, calc(100vh - 240px), 780px);
+  min-height: 0;
+  max-height: 780px;
 }
 
 @media (max-width: 680px) {
@@ -2351,5 +2778,19 @@ select:focus-visible,
 
   .conflict-card {
     padding: 20px 17px;
+  }
+}
+
+@media (max-width: 900px) {
+  .chat-panel,
+  .evidence-panel {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .chat-panel {
+    min-height: 560px;
+    max-height: 720px;
   }
 }

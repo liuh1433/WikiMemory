@@ -37,7 +37,7 @@ Interactions that work:
 
 ## Visual direction
 
-The Apple-style visual pass follows [naplesblue/apple-design-skill](https://github.com/naplesblue/apple-design-skill) for layout and Liquid Glass discipline, and [emilkowalski/skills](https://github.com/emilkowalski/skills) `apple-design` for interaction and motion principles. Corners are intentionally square (`border-radius: 0`) while the typography, surface hierarchy, hairlines, and materials remain Apple-inspired. The theme tokens and overrides live in [`src/apple.css`](src/apple.css) and are imported after the base layout styles in [`src/main.tsx`](src/main.tsx).
+The Apple-style visual pass follows [naplesblue/apple-design-skill](https://github.com/naplesblue/apple-design-skill) for layout and Liquid Glass discipline, and [emilkowalski/skills](https://github.com/emilkowalski/skills) `apple-design` for interaction and motion principles. Corners use a compact 4–16px radius scale, with the typography, surface hierarchy, hairlines, generous gutters, and materials remaining Apple-inspired. The theme tokens and overrides live in [`src/apple.css`](src/apple.css) and are imported after the base layout styles in [`src/main.tsx`](src/main.tsx).
 
 ## Checks
 
