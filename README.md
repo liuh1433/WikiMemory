@@ -1,83 +1,225 @@
 # WikiMemory
 
-A local-first knowledge compiler: **Raw → Claim/Evidence → Wiki Page**.
+**把资料编译成一座可追溯的 Wiki。**
 
-The project ingests documents, extracts traceable claims, maintains a compiled Markdown wiki, and answers questions with citations to source evidence.
+WikiMemory 是一个本地优先的知识编译器：把原始文档解析成可核验的 Claim 与证据，再编译成可持续维护、互相链接的 Markdown Wiki，而不是每次问答都重新检索原始片段。
 
-## Status
+![WikiMemory overview](web/screenshots/overview.png)
 
-M0: project bootstrap plus a local frontend prototype. The Go API currently exposes only `GET /healthz`. Database jobs, ingestion, and wiki compilation are next.
+## 当前状态
 
-## Frontend
+当前处于 **M0：基础工程 + 前端交互原型**。前端部分已经完成，后端正在从骨架进入摄入流水线。
 
-The React/Vite frontend lives in [`web/`](web/). It currently uses local sample data. The visual direction follows the Apple-style Liquid Glass skill referenced in [`web/README.md`](web/README.md).
+| 部分 | 状态 |
+|---|---|
+| React / Vite 前端 | 已完成，使用本地 mock 数据展示完整交互 |
+| Go API 骨架 | 已实现 `GET /healthz` |
+| PostgreSQL + pgvector | 本地 Docker Compose 与初始迁移已就绪 |
+| 上传、解析、Claim 抽取、Wiki 编译 | 下一步进入 M1 |
+| RAG / 混合检索 / 引用问答 | 规划在 M3 |
 
-```powershell
-cd web
-pnpm install
-pnpm dev --host 127.0.0.1 --port 5173
-```
+当前仓库里可以直接体验的是**前端原型**；后端 API 与前端尚未联调。
 
-Open <http://127.0.0.1:5173/> and use the sidebar to move through overview, documents, Wiki, ask, and review. See [`web/README.md`](web/README.md) for routes and mock interactions.
+## 核心思路
 
-## Requirements
+WikiMemory 不是“把文档切块后每次现查”的纯 RAG，也不是让 LLM 在每次回答时重写一遍笔记。它把知识处理拆成三层：
 
-- Go 1.24+ (local toolchain: Go 1.27.5 windows/amd64)
-- PostgreSQL 17+ with pgvector (local setup pending)
-- `pdftotext` (Poppler) and `pandoc` for document parsing
-- Git
+1. **Raw**：原始文档保持不可变，并记录内容哈希、版本和存储位置。
+2. **Claim / Evidence**：编译阶段抽取原子断言，每条 Claim 绑定可定位的 Source Span。
+3. **Wiki Page**：Claim 被编译进可持续维护的页面；回答时再做检索和证据核验。
 
-## Local services
+这套结构让结论可以回溯、页面可以增量重建，冲突也可以通过审核队列保留时间线，而不是直接覆盖旧结论。
 
-PostgreSQL 17 with pgvector is provided by Docker Compose. The local image is
-pulled through the Daocloud mirror because direct Docker Hub access timed out
-on this machine.
+## 前端
 
-```powershell
+前端位于 [`web/`](web/)，包含一个完整的 M0 演示工作台：
+
+| 路由 | 页面 |
+|---|---|
+| `#/overview` | 总览：核心指标、主题图谱、审核队列、最近编译、编译管线 |
+| `#/documents` | 文档库：状态与类型筛选、文档详情抽屉、模拟上传与编译流程 |
+| `#/wiki` | Wiki：页面索引、阅读器、来源、反向链接、健康度、图谱视图 |
+| `#/ask` | 问答：预置问题、Claim 引用链、可切换证据面板 |
+| `#/review` | 审核台：冲突对比、来源追溯、裁决动作 |
+
+前端交互均已实现：
+
+- 搜索文档、按状态和文件类型筛选；
+- 打开文档抽屉，查看编译链路、关键 Claim 与生成的 Wiki 页面；
+- 模拟上传文件并走完五阶段编译流程；
+- 点击知识图谱节点进入对应 Wiki 页面；
+- 在 Wiki 中切换页面与图谱视图；
+- 问答页展示可选中引用和证据详情；
+- 在审核台采用新结论、保留旧结论或标记待确认。
+
+前端数据集中在 [`web/src/data/mock.ts`](web/src/data/mock.ts)，暂未调用后端 API。视觉为苹果风格的本地工作台：紧凑圆角、系统字体、冷白表面、蓝色强调色和宽松留白。
+
+## 快速开始
+
+### 环境要求
+
+- Go 1.24+
+- Node.js 22+ 与 pnpm 10+
+- Docker Desktop / Docker Compose
+- `migrate` CLI（带 postgres driver）
+
+### 1. 启动 PostgreSQL
+
+```bash
 docker compose up -d db
 ```
 
-The database is bound to `127.0.0.1:5432` only. Development credentials:
+数据库监听 `127.0.0.1:5432`，开发凭据为：
 
 - database: `wikimemory`
 - user: `wikimemory`
 - password: `wikimemory_dev`
 
-Apply migrations:
+> `docker-compose.yml` 当前使用 `docker.m.daocloud.io/pgvector/pgvector:pg17` 镜像；如果网络环境允许，也可以替换为 `pgvector/pgvector:pg17`。
 
-```powershell
+### 2. 应用迁移
+
+```bash
 go install -tags postgres github.com/golang-migrate/migrate/v4/cmd/migrate@latest
-migrate -path migrations `
+migrate -path migrations \
   -database "postgres://wikimemory:wikimemory_dev@127.0.0.1:5432/wikimemory?sslmode=disable" up
 ```
 
-## Run
+初始迁移会启用 `vector` 扩展，并创建 `source`、`span`、`ingest_job` 三张表。
 
-```powershell
-$env:WIKIMEMORY_HTTP_ADDR = ":8080"
+### 3. 启动 API
+
+默认监听 `:8080`：
+
+```bash
 go run ./cmd/api
 ```
 
-Then:
+检查健康状态：
 
-```powershell
-curl.exe http://127.0.0.1:8080/healthz
+```bash
+curl http://127.0.0.1:8080/healthz
 # {"status":"ok"}
 ```
 
-Port `8000` is occupied on the current development machine, so the default port is `8080`.
+可通过 `WIKIMEMORY_HTTP_ADDR` 覆盖监听地址。
 
-## Checks
+### 4. 启动前端
 
-```powershell
-go test ./...
-go vet ./...
+```bash
+cd web
+pnpm install
+pnpm dev --host 127.0.0.1 --port 5173
 ```
 
-## Environment
+打开 <http://127.0.0.1:5173/>。
 
-Local environment status and pending setup items are tracked in the project planning documents:
+更多前端说明见 [`web/README.md`](web/README.md)。
 
-- [MVP 项目规划](../docs/project-plan.md)
-- [技术调研与架构设计](../docs/wiki-memory-research-and-design.md)
-- [Obsidian Vault 落地设计](../docs/obsidian-vault-design.md)
+`Makefile` 也提供了常用快捷命令：
+
+```bash
+make db-up
+make migrate-up
+make run-api
+make web-dev
+```
+
+## 技术栈
+
+**后端**
+
+- Go 1.24，当前使用标准库 `net/http`
+- PostgreSQL 17 + pgvector
+- Docker Compose 本地开发环境
+- `golang-migrate` 数据库迁移
+
+**前端**
+
+- React 19 + TypeScript 7
+- Vite 8
+- lucide-react 图标
+- 原生 CSS 设计层
+- pnpm + oxlint
+
+## 架构
+
+```mermaid
+flowchart LR
+    A[原始文档] --> B[解析与 Span 切分]
+    B --> C[Claim 抽取与证据绑定]
+    C --> D[Wiki 编译器]
+    C --> E[冲突 / 审核队列]
+    E --> D
+    D --> F[Wiki Pages]
+    F --> G[带引用的问答]
+    F -.-> H[Obsidian Vault 投影]
+```
+
+当前已落地与后续规划的关系：
+
+- **M0**：Go API / worker 骨架、PostgreSQL 初始 schema、前端交互原型。
+- **M1**：文件上传、解析、Source Span、Claim 抽取与来源摘要页。
+- **M2**：实体解析、Wiki 页面编译、冲突标记、Vault 投影、索引与日志。
+- **M3**：混合检索、带引用回答、引用校验与无证据拒答。
+- **M4**：评测集、基线对比、完整上传 → 编译 → 问答演示。
+
+Obsidian Vault 是 Wiki 编译结果的一种兼容投影，数据存储仍然是唯一事实来源；Vault 编辑与重编译的边界会在后续阶段实现。
+
+## 数据模型（当前）
+
+| 表 | 用途 |
+|---|---|
+| `source` | 不可变来源文档：内容哈希、文件名、存储路径、解析状态 |
+| `span` | 来源文档中的可定位片段：页码、章节路径、字符区间、校验和 |
+| `ingest_job` | 摄入任务队列：状态、重试次数、锁与运行时间 |
+
+`pgvector` 扩展已经在迁移中启用，为后续 Claim / 检索索引做准备。
+
+## 项目结构
+
+```text
+.
+├── cmd/
+│   ├── api/                 Go API 入口
+│   └── worker/              worker 占位入口
+├── internal/httpapi/        HTTP handler 与测试
+├── migrations/              PostgreSQL schema 迁移
+├── web/                     React + Vite 前端
+│   ├── src/pages/           总览、文档、Wiki、问答、审核
+│   ├── src/components/      侧栏、顶栏、上传、图谱等组件
+│   ├── src/data/            本地 mock 数据
+│   └── screenshots/         界面截图
+├── docker-compose.yml       PostgreSQL 17 + pgvector
+├── Makefile                 常用开发命令
+└── README.md
+```
+
+## 检查
+
+```bash
+# 后端
+go test ./...
+go vet ./...
+
+# 前端
+pnpm --dir web build
+pnpm --dir web lint
+```
+
+## 设计参考
+
+- [Mem0](https://github.com/mem0ai/mem0)：原子记忆、稳定 ID、写入历史与记忆生命周期。
+- [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f)：Karpathy 关于“持续维护一份 LLM Wiki”的构想文档。
+- [OpenKB](https://pypi.org/project/openkb/)：本地知识库与页面生成的实现参考。
+- [PageIndex](https://github.com/VectifyAI/PageIndex)：无向量、基于索引的检索。
+- [GraphRAG](https://github.com/microsoft/graphrag) / [Graphiti](https://github.com/getzep/graphiti)：实体、关系与时间线。
+- [Obsidian](https://obsidian.md/)：Vault、Markdown 链接与本地知识工作流。
+
+## 下一步
+
+1. 实现文档上传与解析 API，落地 Source Span。
+2. 建立 Claim / Evidence 数据表与抽取流水线。
+3. 实现 Wiki 编译器、审核事件和增量页面重建。
+4. 将前端 mock 数据替换为真实 API。
+5. 接入混合检索与带引用的问答。
