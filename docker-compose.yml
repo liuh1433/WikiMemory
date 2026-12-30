@@ -4,7 +4,7 @@ services:
     container_name: wikimemory-db
     environment:
       POSTGRES_USER: wikimemory
-      POSTGRES_PASSWORD: wikimemory_dev
+      POSTGRES_PASSWORD: ${WIKIMEMORY_DB_PASSWORD:-wikimemory_dev}
       POSTGRES_DB: wikimemory
     ports:
       - "127.0.0.1:5432:5432"
@@ -15,6 +15,57 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    restart: unless-stopped
+
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile.migrate
+    container_name: wikimemory-migrate
+    command:
+      - "-path=/migrations"
+      - "-database=postgres://wikimemory:${WIKIMEMORY_DB_PASSWORD:-wikimemory_dev}@db:5432/wikimemory?sslmode=disable"
+      - "up"
+    volumes:
+      - ./migrations:/migrations:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: wikimemory-api
+    environment:
+      WIKIMEMORY_HTTP_ADDR: ":8080"
+      WIKIMEMORY_DATABASE_URL: "postgres://wikimemory:${WIKIMEMORY_DB_PASSWORD:-wikimemory_dev}@db:5432/wikimemory?sslmode=disable"
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    container_name: wikimemory-web
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "80:80"
     restart: unless-stopped
 
 volumes:

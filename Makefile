@@ -1,4 +1,4 @@
-.PHONY: test vet fmt run-api run-worker build db-up db-down migrate-up migrate-down web-dev web-build web-lint
+.PHONY: test vet fmt run-api run-worker build db-up db-down migrate-up migrate-down up down logs web-dev web-build web-lint
 
 DATABASE_URL ?= postgres://wikimemory:wikimemory_dev@127.0.0.1:5432/wikimemory?sslmode=disable
 
@@ -25,6 +25,15 @@ db-up:
 
 db-down:
 	docker compose down
+
+up:
+	docker compose up -d --build
+
+down:
+	docker compose down
+
+logs:
+	docker compose logs -f
 
 migrate-up:
 	migrate -path migrations -database "$(DATABASE_URL)" up

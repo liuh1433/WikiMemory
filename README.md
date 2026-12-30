@@ -125,6 +125,43 @@ make run-api
 make web-dev
 ```
 
+## 容器化部署
+
+服务器上只需要 Docker 与 Docker Compose，不需要安装 Go、Node.js、pnpm 或 `migrate` 到宿主机。
+
+1. 准备环境变量：
+
+```bash
+cp .env.example .env
+# 修改 .env 中的 WIKIMEMORY_DB_PASSWORD，使用强密码
+```
+
+2. 构建并启动完整服务：
+
+```bash
+docker compose up -d --build
+```
+
+3. 访问：
+
+- 前端：`http://<服务器 IP>/`
+- 健康检查：`http://<服务器 IP>/healthz`
+
+服务编排：
+
+- `db`：PostgreSQL 17 + pgvector，数据保存在 `wikimemory_pgdata` 卷中；
+- `migrate`：等待数据库健康后执行 `migrations/`，完成后退出；
+- `api`：Go API，构建阶段使用 `Dockerfile`，只绑定宿主机 `127.0.0.1:8080`；
+- `web`：Node 多阶段构建前端，再由 Nginx 提供静态资源并反向代理 `/healthz` 与 `/api/`，对宿主机暴露 80 端口。
+
+后续新增迁移后，重新执行一次：
+
+```bash
+docker compose run --rm migrate
+```
+
+确保云服务器安全组已放行 80 端口。
+
 ## 技术栈
 
 **后端**
@@ -189,8 +226,12 @@ Obsidian Vault 是 Wiki 编译结果的一种兼容投影，数据存储仍然�
 │   ├── src/pages/           总览、文档、Wiki、问答、审核
 │   ├── src/components/      侧栏、顶栏、上传、图谱等组件
 │   ├── src/data/            本地 mock 数据
-│   └── screenshots/         界面截图
-├── docker-compose.yml       PostgreSQL 17 + pgvector
+│   ├── screenshots/         界面截图
+│   ├── Dockerfile           前端构建 + Nginx 运行时
+│   └── nginx.conf           静态站点与 API 代理配置
+├── Dockerfile               Go API 多阶段构建
+├── Dockerfile.migrate       数据库迁移镜像
+├── docker-compose.yml       PostgreSQL + 迁移 + API + Web
 ├── Makefile                 常用开发命令
 └── README.md
 ```
