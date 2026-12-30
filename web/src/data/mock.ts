@@ -1,11 +1,11 @@
 export type ViewKey = 'overview' | 'documents' | 'wiki' | 'ask' | 'review'
 
-export type DocKind = 'pdf' | 'markdown' | 'docx'
-export type DocStatus = 'compiled' | 'compiling' | 'review'
+export type DocKind = 'pdf' | 'markdown' | 'text' | 'docx'
+export type DocStatus = 'compiled' | 'compiling' | 'review' | 'failed'
 
 export interface PipelineStage {
   label: string
-  state: 'done' | 'active' | 'pending'
+  state: 'done' | 'active' | 'pending' | 'failed'
   detail?: string
 }
 
@@ -23,6 +23,7 @@ export interface Document {
   kind: DocKind
   size: string
   pages: number
+  spanCount?: number
   claims: number
   wikiPages: number
   status: DocStatus

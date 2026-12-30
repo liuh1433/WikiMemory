@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Bell, Search, Upload } from 'lucide-react'
+import { Bell, KeyRound, Search, Upload } from 'lucide-react'
 import type { ViewKey } from '../data/mock'
 
 interface TopbarProps {
@@ -8,6 +8,7 @@ interface TopbarProps {
   onSearchChange: (value: string) => void
   onSearchSubmit: () => void
   onUpload: () => void
+  onOpenConnection: () => void
 }
 
 const labels: Record<ViewKey, string> = {
@@ -24,6 +25,7 @@ export function Topbar({
   onSearchChange,
   onSearchSubmit,
   onUpload,
+  onOpenConnection,
 }: TopbarProps) {
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -61,6 +63,16 @@ export function Topbar({
           />
           <kbd>Ctrl K</kbd>
         </div>
+
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="连接设置"
+          title="连接设置"
+          onClick={onOpenConnection}
+        >
+          <KeyRound size={17} />
+        </button>
 
         <button type="button" className="icon-button" aria-label="通知">
           <Bell size={17} />

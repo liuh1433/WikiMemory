@@ -1,14 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  ArrowRight,
-  Check,
-  FileText,
-  Loader2,
-  Upload,
-  X,
-} from 'lucide-react'
-import { uploadDemoDocument } from '../data/mock'
-import type { DocKind, Document } from '../data/mock'
+import { ArrowRight, Check, FileText, Loader2, Upload, X } from 'lucide-react'
+import { errorMessage, getJob, listDocuments, uploadDocument } from '../api'
+import type { DocumentSummary } from '../api'
+import { documentFromSummary, formatBytes, kindFromFilename } from '../data/live'
+import type { Document } from '../data/mock'
 
 interface UploadModalProps {
   onClose: () => void
@@ -16,26 +11,20 @@ interface UploadModalProps {
   onViewDocuments: () => void
 }
 
-const stageNames = ['上传', '解析', '抽取', '编译', '索引']
+const stageNames = ['上传', '解析与抽取', '生成来源页']
+const acceptedExtensions = /\.(md|markdown|txt)$/i
 
-function kindFromName(name: string): DocKind {
-  if (name.toLowerCase().endsWith('.pdf')) return 'pdf'
-  if (name.toLowerCase().endsWith('.docx')) return 'docx'
-  return 'markdown'
+function delay(ms: number) {
+  return new Promise((resolve) => window.setTimeout(resolve, ms))
 }
 
-function formatFileSize(size: number) {
-  if (size < 1024) return `${size} B`
-  if (size < 1024 * 1024) return `${Math.round(size / 1024)} KB`
-  return `${(size / 1024 / 1024).toFixed(1)} MB`
+function isSupportedFile(name: string) {
+  return acceptedExtensions.test(name)
 }
 
-function stepFromProgress(progress: number) {
-  if (progress < 15) return 0
-  if (progress < 40) return 1
-  if (progress < 70) return 2
-  if (progress < 92) return 3
-  return 4
+async function findDocumentSummary(sourceId: string): Promise<DocumentSummary | undefined> {
+  const documents = await listDocuments()
+  return documents.find((document) => document.id === sourceId)
 }
 
 export function UploadModal({
@@ -43,62 +32,120 @@ export function UploadModal({
   onComplete,
   onViewDocuments,
 }: UploadModalProps) {
-  const [fileName, setFileName] = useState(uploadDemoDocument.title)
-  const [fileSize, setFileSize] = useState(uploadDemoDocument.size)
-  const [fileKind, setFileKind] = useState<DocKind>('markdown')
-  const [status, setStatus] = useState<'idle' | 'processing' | 'done'>('idle')
+  const [file, setFile] = useState<File | null>(null)
+  const [status, setStatus] = useState<'idle' | 'processing' | 'done' | 'error'>('idle')
   const [progress, setProgress] = useState(0)
-  const timerRef = useRef<number | null>(null)
+  const [stage, setStage] = useState(0)
+  const [error, setError] = useState<string | null>(null)
+  const [completedDocument, setCompletedDocument] = useState<Document | null>(null)
+  const [duplicate, setDuplicate] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
-  const progressRef = useRef(0)
+  const activeRef = useRef(true)
+  const runningRef = useRef(false)
 
   useEffect(() => {
+    activeRef.current = true
     return () => {
-      if (timerRef.current) window.clearInterval(timerRef.current)
+      activeRef.current = false
     }
   }, [])
 
-  const begin = () => {
-    if (status === 'processing') return
-    setStatus('processing')
-    progressRef.current = 2
-    setProgress(2)
-
-    if (timerRef.current) window.clearInterval(timerRef.current)
-    timerRef.current = window.setInterval(() => {
-      const next = Math.min(100, progressRef.current + 7)
-      progressRef.current = next
-      setProgress(next)
-
-      if (next >= 100) {
-        if (timerRef.current) window.clearInterval(timerRef.current)
-        timerRef.current = null
-        setStatus('done')
-        onComplete({
-          ...uploadDemoDocument,
-          id: `upload-${Date.now()}`,
-          title: fileName,
-          kind: fileKind,
-          size: fileSize,
-          status: 'compiled',
-          progress: 100,
-          updatedAt: '刚刚',
-        })
-      }
-    }, 320)
-  }
-
-  const handleFile = (file: File | undefined) => {
-    if (!file) return
-    const kind = kindFromName(file.name)
-    setFileName(file.name)
-    setFileKind(kind)
-    setFileSize(formatFileSize(file.size))
-    setStatus('idle')
+  const handleFile = (nextFile: File | undefined) => {
+    if (!nextFile) return
+    if (!isSupportedFile(nextFile.name)) {
+      setFile(null)
+      setError('当前仅支持 Markdown（.md / .markdown）和 TXT 文件')
+      return
+    }
+    setFile(nextFile)
+    setError(null)
     setProgress(0)
+    setStage(0)
   }
 
-  const activeStep = stepFromProgress(progress)
+  const begin = async () => {
+    if (!file || runningRef.current) return
+
+    runningRef.current = true
+    setStatus('processing')
+    setError(null)
+    setCompletedDocument(null)
+    setDuplicate(false)
+    setProgress(2)
+    setStage(0)
+
+    try {
+      const response = await uploadDocument(file, (percent) => {
+        if (activeRef.current) {
+          setProgress(Math.max(2, Math.min(35, 8 + Math.round(percent * 0.27))))
+        }
+      })
+      if (!activeRef.current) return
+
+      let jobId = response.job?.id
+      if (!jobId) {
+        const summary = await findDocumentSummary(response.source.id)
+        if (!activeRef.current) return
+        if (summary?.parse_status === 'failed') {
+          throw new Error(summary.latest_job?.last_error ?? '来源解析失败')
+        }
+        if (summary?.latest_job && summary.parse_status !== 'parsed') {
+          jobId = summary.latest_job.id
+        }
+      }
+
+      setStage(1)
+      setProgress(45)
+
+      if (jobId) {
+        let finished = false
+        for (let attempt = 0; attempt < 240; attempt += 1) {
+          const job = await getJob(jobId)
+          if (!activeRef.current) return
+
+          if (job.status === 'succeeded') {
+            finished = true
+            break
+          }
+          if (job.status === 'failed' || job.status === 'needs_review') {
+            throw new Error(job.last_error ?? '摄入任务失败')
+          }
+
+          setProgress(job.status === 'running' ? 65 : 45)
+          await delay(500)
+        }
+        if (!finished) {
+          throw new Error('摄入任务处理超时，请稍后在文档库查看结果')
+        }
+      }
+
+      setStage(2)
+      setProgress(90)
+
+      const summary = await findDocumentSummary(response.source.id)
+      if (!activeRef.current) return
+      if (!summary) {
+        throw new Error('未找到刚写入的文档')
+      }
+
+      const document = documentFromSummary(summary)
+      setCompletedDocument(document)
+      setDuplicate(response.duplicate)
+      setProgress(100)
+      setStatus('done')
+      onComplete(document)
+    } catch (cause) {
+      if (!activeRef.current) return
+      setError(errorMessage(cause))
+      setStatus('error')
+    } finally {
+      runningRef.current = false
+    }
+  }
+
+  const fileKind = file ? kindFromFilename(file.name) : 'markdown'
+  const fileLabel = fileKind === 'text' ? 'TXT' : fileKind === 'pdf' ? 'PDF' : fileKind === 'docx' ? 'DOC' : 'MD'
+  const fileSize = file ? formatBytes(file.size) : ''
   const percent = Math.round(progress)
 
   return (
@@ -121,7 +168,7 @@ export function UploadModal({
           <div>
             <div className="eyebrow">INGEST</div>
             <h2>编译一份新资料</h2>
-            <p>上传后会自动解析、抽取 Claim，并把变化投影到 Wiki。</p>
+            <p>上传后会自动解析、抽取 Claim，并生成来源摘要页。</p>
           </div>
           <button
             type="button"
@@ -156,36 +203,43 @@ export function UploadModal({
                 <Upload size={24} />
               </span>
               <strong>拖拽文件到这里，或点击选择</strong>
-              <span>PDF · Markdown · DOCX · HTML · TXT</span>
+              <span>Markdown · TXT</span>
               <input
                 ref={inputRef}
                 type="file"
-                accept=".pdf,.md,.markdown,.docx,.txt,.html"
+                accept=".md,.markdown,.txt"
                 onChange={(event) => handleFile(event.target.files?.[0])}
                 aria-label="选择文件"
               />
             </div>
 
-            <div className="file-preview">
-              <span className={`file-tile ${fileKind}`}>
-                {fileKind === 'pdf' ? 'PDF' : fileKind === 'docx' ? 'DOC' : 'MD'}
-              </span>
-              <div>
-                <strong>{fileName}</strong>
-                <span>{fileSize} · 本地文件</span>
+            {file ? (
+              <div className="file-preview">
+                <span className={`file-tile ${fileKind}`}>{fileLabel}</span>
+                <div>
+                  <strong>{file.name}</strong>
+                  <span>{fileSize} · 本地文件</span>
+                </div>
+                <Check size={16} />
               </div>
-              <Check size={16} />
-            </div>
+            ) : null}
+
+            {error ? <div className="connection-error">{error}</div> : null}
 
             <div className="upload-tip">
-              解析完成后自动抽取 Claim，并更新受影响的 Wiki 页面。
+              解析完成后会自动抽取 Claim，并生成可追溯的来源摘要页。
             </div>
 
             <div className="upload-actions">
               <button type="button" className="text-button" onClick={onClose}>
                 取消
               </button>
-              <button type="button" className="primary-button" onClick={begin}>
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => void begin()}
+                disabled={!file}
+              >
                 开始编译
                 <ArrowRight size={15} />
               </button>
@@ -196,12 +250,10 @@ export function UploadModal({
         {status === 'processing' ? (
           <div className="upload-body processing-body">
             <div className="processing-file">
-              <span className={`file-tile ${fileKind}`}>
-                {fileKind === 'pdf' ? 'PDF' : fileKind === 'docx' ? 'DOC' : 'MD'}
-              </span>
+              <span className={`file-tile ${fileKind}`}>{fileLabel}</span>
               <div>
-                <strong>{fileName}</strong>
-                <span>正在编译 · {stageNames[activeStep]}</span>
+                <strong>{file?.name ?? '正在处理'}</strong>
+                <span>正在编译 · {stageNames[stage]}</span>
               </div>
               <span className="processing-percent">{percent}%</span>
             </div>
@@ -213,11 +265,11 @@ export function UploadModal({
             <div className="upload-steps">
               {stageNames.map((name, index) => {
                 const state =
-                  index < activeStep ? 'done' : index === activeStep ? 'active' : 'pending'
+                  index < stage ? 'done' : index === stage ? 'active' : 'pending'
                 return (
                   <div className={`upload-step ${state}`} key={name}>
                     <span className="upload-step-index">
-                      {index < activeStep ? <Check size={12} /> : index + 1}
+                      {index < stage ? <Check size={12} /> : index + 1}
                     </span>
                     <span>{name}</span>
                   </div>
@@ -227,36 +279,50 @@ export function UploadModal({
 
             <div className="processing-note">
               <Loader2 size={14} className="spin" />
-              <span>正在抽取 Claim，并校验每条证据的 Span。</span>
+              <span>正在解析文档、抽取 Claim 并校验证据。</span>
             </div>
           </div>
         ) : null}
 
-        {status === 'done' ? (
+        {status === 'error' ? (
+          <div className="upload-body">
+            <div className="connection-error">{error ?? '编译失败'}</div>
+            <div className="upload-actions">
+              <button type="button" className="text-button" onClick={onClose}>
+                关闭
+              </button>
+              <button type="button" className="primary-button" onClick={() => void begin()}>
+                重试
+              </button>
+            </div>
+          </div>
+        ) : null}
+
+        {status === 'done' && completedDocument ? (
           <div className="upload-body done-body">
             <div className="done-mark">
               <Check size={26} />
             </div>
             <div className="done-copy">
-              <h3>编译完成，Wiki 已更新。</h3>
+              <h3>{duplicate ? '文件已存在，来源页已就绪。' : '编译完成，来源页已生成。'}</h3>
               <p>
-                <strong>{fileName}</strong> 已生成 {uploadDemoDocument.claims} 条 Claim 和{' '}
-                {uploadDemoDocument.wikiPages} 个页面。
+                <strong>{completedDocument.title}</strong> 已生成 {completedDocument.claims} 条 Claim
+                {' '}和 {completedDocument.spanCount ?? 0} 个证据块。
               </p>
             </div>
 
             <div className="done-stats">
               <div>
-                <span>新增 Claim</span>
-                <strong>+{uploadDemoDocument.claims}</strong>
+                <span>Claim</span>
+                <strong>{completedDocument.claims}</strong>
               </div>
               <div>
-                <span>更新页面</span>
-                <strong>+{uploadDemoDocument.wikiPages}</strong>
+                <span>证据块</span>
+                <strong>{completedDocument.spanCount ?? 0}</strong>
               </div>
               <div>
-                <span>引用支持率</span>
-                <strong>100%</strong>
+                <span>来源页</span>
+                <strong>{completedDocument.wikiPages}</strong>
               </div>
             </div>
 

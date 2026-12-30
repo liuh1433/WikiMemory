@@ -75,22 +75,29 @@ export function OverviewPage({
   const totalClaims = documents.reduce((sum, doc) => sum + doc.claims, 0)
   const totalPages = documents.reduce((sum, doc) => sum + doc.wikiPages, 0)
   const pendingReviews = reviewItems.filter((item) => item.state === 'pending')
+  const compiled = documents.filter((doc) => doc.status === 'compiled').length
   const compiling = documents.filter((doc) => doc.status === 'compiling').length
   const recentDocs = documents.slice(0, 4)
+  const latestUpdated = documents[0]?.updatedAt ?? '暂无更新'
+
+  const ratio = (done: number) => {
+    if (documents.length === 0) return { value: '0/0', width: '0%' }
+    return {
+      value: `${done}/${documents.length}`,
+      width: `${(done / documents.length) * 100}%`,
+    }
+  }
+  const parsed = documents.filter((doc) => (doc.spanCount ?? 0) > 0).length
+  const claimed = documents.filter((doc) => doc.claims > 0).length
+  const compiledPages = documents.filter((doc) => doc.wikiPages > 0).length
+  const parsedRatio = ratio(parsed)
+  const claimRatio = ratio(claimed)
+  const pageRatio = ratio(compiledPages)
 
   const pipeline = [
-    { label: '解析文档', value: `${documents.length}/${documents.length}`, width: '100%' },
-    { label: '抽取 Claim', value: `${documents.length}/${documents.length}`, width: '100%' },
-    {
-      label: '编译页面',
-      value: `${documents.filter((doc) => doc.status !== 'compiling').length}/${documents.length}`,
-      width: `${(documents.filter((doc) => doc.status !== 'compiling').length / documents.length) * 100}%`,
-    },
-    {
-      label: '建立索引',
-      value: `${documents.filter((doc) => doc.status !== 'compiling').length}/${documents.length}`,
-      width: `${(documents.filter((doc) => doc.status !== 'compiling').length / documents.length) * 100}%`,
-    },
+    { label: '解析文档', ...parsedRatio },
+    { label: '抽取 Claim', ...claimRatio },
+    { label: '生成来源页', ...pageRatio },
   ]
 
   return (
@@ -126,7 +133,7 @@ export function OverviewPage({
             <span className="pulse-dot" />
             {compiling > 0 ? `${compiling} 个编译任务进行中` : '编译队列空闲'}
             <span className="hero-footnote-sep">·</span>
-            最近更新 2 分钟前
+            最近更新 {latestUpdated}
           </div>
         </div>
 
@@ -179,28 +186,28 @@ export function OverviewPage({
           icon={<Layers3 size={18} />}
           label="资料"
           value={documents.length.toLocaleString('zh-CN')}
-          delta="本周新增 3 份"
+          delta={`${compiled} 份已编译`}
           kind="docs"
         />
         <StatCard
           icon={<Quote size={18} />}
           label="Claim"
           value={totalClaims.toLocaleString('zh-CN')}
-          delta="本周新增 128 条"
+          delta="均绑定原文证据"
           kind="claims"
         />
         <StatCard
           icon={<BookOpen size={18} />}
-          label="Wiki 页面"
+          label="来源页"
           value={totalPages.toLocaleString('zh-CN')}
-          delta="本周新增 9 个"
+          delta="由 Claim 编译生成"
           kind="pages"
         />
         <StatCard
           icon={<BadgeCheck size={18} />}
-          label="引用支持率"
-          value="96.8%"
-          delta="人工抽检 · 2,016 条引用"
+          label="证据绑定率"
+          value={totalClaims > 0 ? '100%' : '—'}
+          delta="每条 Claim 至少一个证据"
           kind="cited"
         />
       </section>
@@ -288,31 +295,45 @@ export function OverviewPage({
           </div>
 
           <div className="recent-list">
-            {recentDocs.map((doc) => (
-              <button
-                type="button"
-                key={doc.id}
-                className="recent-row"
-                onClick={() => onNavigate('documents')}
-              >
-                <span className={`file-tile ${doc.kind}`}>
-                  {doc.kind === 'pdf' ? 'PDF' : doc.kind === 'docx' ? 'DOC' : 'MD'}
-                </span>
-                <span className="recent-main">
-                  <span className="recent-title">{doc.title}</span>
-                  <span className="recent-meta">
-                    {doc.source} · {doc.claims.toLocaleString('zh-CN')} 条 Claim
+            {recentDocs.length > 0 ? (
+              recentDocs.map((doc) => (
+                <button
+                  type="button"
+                  key={doc.id}
+                  className="recent-row"
+                  onClick={() => onNavigate('documents')}
+                >
+                  <span className={`file-tile ${doc.kind}`}>
+                    {doc.kind === 'pdf'
+                      ? 'PDF'
+                      : doc.kind === 'docx'
+                        ? 'DOC'
+                        : doc.kind === 'text'
+                          ? 'TXT'
+                          : 'MD'}
                   </span>
-                </span>
-                <span className="recent-side">
-                  <StatusBadge status={doc.status} subtle />
-                  <span className="recent-time">
-                    <Clock3 size={12} />
-                    {doc.updatedAt}
+                  <span className="recent-main">
+                    <span className="recent-title">{doc.title}</span>
+                    <span className="recent-meta">
+                      {doc.source} · {doc.claims.toLocaleString('zh-CN')} 条 Claim
+                    </span>
                   </span>
-                </span>
-              </button>
-            ))}
+                  <span className="recent-side">
+                    <StatusBadge status={doc.status} subtle />
+                    <span className="recent-time">
+                      <Clock3 size={12} />
+                      {doc.updatedAt}
+                    </span>
+                  </span>
+                </button>
+              ))
+            ) : (
+              <div className="empty-state">
+                <FileText size={28} />
+                <strong>还没有来源文档</strong>
+                <span>上传 Markdown 或 TXT 文件后，这里会出现最近编译记录。</span>
+              </div>
+            )}
           </div>
         </article>
 

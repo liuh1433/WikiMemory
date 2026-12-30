@@ -14,6 +14,8 @@ interface SidebarProps {
   onNavigate: (view: ViewKey) => void
   documentCount: number
   pendingReviews: number
+  compilingCount: number
+  connected: boolean
 }
 
 const navItems: {
@@ -33,6 +35,8 @@ export function Sidebar({
   onNavigate,
   documentCount,
   pendingReviews,
+  compilingCount,
+  connected,
 }: SidebarProps) {
   return (
     <aside className="sidebar">
@@ -90,12 +94,18 @@ export function Sidebar({
 
       <div className="compile-health">
         <div className="health-head">
-          <span className="health-dot" />
-          编译队列正常
+          <span className={`health-dot ${connected ? '' : 'offline'}`} />
+          {connected ? '编译队列正常' : '尚未连接后端'}
         </div>
         <div className="health-copy">
           <Sparkles size={13} />
-          <span>2 个任务进行中</span>
+          <span>
+            {connected
+              ? compilingCount > 0
+                ? `${compilingCount} 个任务进行中`
+                : '队列空闲'
+              : '输入 API Key 开始'}
+          </span>
         </div>
       </div>
 
