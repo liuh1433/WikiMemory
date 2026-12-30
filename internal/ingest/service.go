@@ -130,6 +130,26 @@ func (s *Service) Job(ctx context.Context, id uuid.UUID) (domain.IngestJob, erro
 	return s.repo.GetJob(ctx, id)
 }
 
+// ListDocuments 查询来源列表及聚合计数。
+func (s *Service) ListDocuments(ctx context.Context) ([]domain.SourceSummary, error) {
+	return s.repo.ListSourceSummaries(ctx)
+}
+
+// ListPages 查询页面列表，可按来源过滤。
+func (s *Service) ListPages(ctx context.Context, sourceID *uuid.UUID) ([]domain.PageSummary, error) {
+	return s.repo.ListPages(ctx, sourceID)
+}
+
+// Page 查询页面正文及其引用的 Claim。
+func (s *Service) Page(ctx context.Context, id uuid.UUID) (domain.PageDetail, error) {
+	return s.repo.GetPageDetail(ctx, id)
+}
+
+// Claim 查询 Claim 及全部证据。
+func (s *Service) Claim(ctx context.Context, id uuid.UUID) (domain.ClaimDetail, error) {
+	return s.repo.GetClaimDetail(ctx, id)
+}
+
 func (s *Service) writeRawFile(storagePath string, data []byte) error {
 	rawDir := filepath.Join(s.dataDir, "raw")
 	if err := os.MkdirAll(rawDir, 0o755); err != nil {

@@ -83,6 +83,22 @@ func (r *fakeRepository) GetJob(_ context.Context, id uuid.UUID) (domain.IngestJ
 	return domain.IngestJob{}, domain.ErrNotFound
 }
 
+func (r *fakeRepository) ListSourceSummaries(_ context.Context) ([]domain.SourceSummary, error) {
+	return nil, nil
+}
+
+func (r *fakeRepository) ListPages(_ context.Context, _ *uuid.UUID) ([]domain.PageSummary, error) {
+	return nil, nil
+}
+
+func (r *fakeRepository) GetPageDetail(_ context.Context, _ uuid.UUID) (domain.PageDetail, error) {
+	return domain.PageDetail{}, nil
+}
+
+func (r *fakeRepository) GetClaimDetail(_ context.Context, _ uuid.UUID) (domain.ClaimDetail, error) {
+	return domain.ClaimDetail{}, nil
+}
+
 func (r *fakeRepository) ClaimJob(_ context.Context, _ string, _ time.Duration, _ int) (*ClaimedJob, error) {
 	return nil, nil
 }

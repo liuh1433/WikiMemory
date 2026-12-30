@@ -19,6 +19,10 @@ type DocumentService interface {
 	Upload(ctx context.Context, input ingest.UploadInput) (ingest.UploadResult, error)
 	Source(ctx context.Context, id uuid.UUID) (domain.Source, error)
 	Job(ctx context.Context, id uuid.UUID) (domain.IngestJob, error)
+	ListDocuments(ctx context.Context) ([]domain.SourceSummary, error)
+	ListPages(ctx context.Context, sourceID *uuid.UUID) ([]domain.PageSummary, error)
+	Page(ctx context.Context, id uuid.UUID) (domain.PageDetail, error)
+	Claim(ctx context.Context, id uuid.UUID) (domain.ClaimDetail, error)
 }
 
 // Deps 包含 HTTP API 的依赖。
@@ -48,8 +52,12 @@ func NewHandler(deps Deps) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", healthz)
 	mux.Handle("POST /api/v1/documents", h.requireAPIKey(http.HandlerFunc(h.uploadDocument)))
+	mux.Handle("GET /api/v1/documents", h.requireAPIKey(http.HandlerFunc(h.listDocuments)))
 	mux.Handle("GET /api/v1/documents/{id}", h.requireAPIKey(http.HandlerFunc(h.getDocument)))
 	mux.Handle("GET /api/v1/jobs/{id}", h.requireAPIKey(http.HandlerFunc(h.getJob)))
+	mux.Handle("GET /api/v1/pages", h.requireAPIKey(http.HandlerFunc(h.listPages)))
+	mux.Handle("GET /api/v1/pages/{id}", h.requireAPIKey(http.HandlerFunc(h.getPage)))
+	mux.Handle("GET /api/v1/claims/{id}", h.requireAPIKey(http.HandlerFunc(h.getClaim)))
 	return mux
 }
 

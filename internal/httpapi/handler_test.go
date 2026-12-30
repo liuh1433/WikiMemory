@@ -20,13 +20,22 @@ import (
 const testAPIKey = "test-api-key"
 
 type fakeService struct {
-	uploadResult ingest.UploadResult
-	uploadErr    error
-	source       domain.Source
-	sourceErr    error
-	job          domain.IngestJob
-	jobErr       error
-	lastInput    ingest.UploadInput
+	uploadResult   ingest.UploadResult
+	uploadErr      error
+	source         domain.Source
+	sourceErr      error
+	job            domain.IngestJob
+	jobErr         error
+	lastInput      ingest.UploadInput
+	documents      []domain.SourceSummary
+	documentsErr   error
+	pages          []domain.PageSummary
+	pagesErr       error
+	pageDetail     domain.PageDetail
+	pageErr        error
+	claimDetail    domain.ClaimDetail
+	claimErr       error
+	lastPageSource *uuid.UUID
 }
 
 func (f *fakeService) Upload(_ context.Context, input ingest.UploadInput) (ingest.UploadResult, error) {
@@ -40,6 +49,23 @@ func (f *fakeService) Source(_ context.Context, _ uuid.UUID) (domain.Source, err
 
 func (f *fakeService) Job(_ context.Context, _ uuid.UUID) (domain.IngestJob, error) {
 	return f.job, f.jobErr
+}
+
+func (f *fakeService) ListDocuments(_ context.Context) ([]domain.SourceSummary, error) {
+	return f.documents, f.documentsErr
+}
+
+func (f *fakeService) ListPages(_ context.Context, sourceID *uuid.UUID) ([]domain.PageSummary, error) {
+	f.lastPageSource = sourceID
+	return f.pages, f.pagesErr
+}
+
+func (f *fakeService) Page(_ context.Context, _ uuid.UUID) (domain.PageDetail, error) {
+	return f.pageDetail, f.pageErr
+}
+
+func (f *fakeService) Claim(_ context.Context, _ uuid.UUID) (domain.ClaimDetail, error) {
+	return f.claimDetail, f.claimErr
 }
 
 func TestHealthz(t *testing.T) {
@@ -290,6 +316,224 @@ func TestGetJob(t *testing.T) {
 	}
 	if body.ID != jobID.String() || body.Status != domain.JobSucceeded {
 		t.Fatalf("job = %#v", body)
+	}
+}
+
+func TestListDocuments(t *testing.T) {
+	sourceID := uuid.New()
+	pageID := uuid.New()
+	jobID := uuid.New()
+	now := time.Now().UTC()
+	service := &fakeService{documents: []domain.SourceSummary{{
+		Source: domain.Source{
+			ID:          sourceID,
+			ContentHash: "hash",
+			Filename:    "notes.md",
+			MIMEType:    "text/markdown; charset=utf-8",
+			ByteSize:    12,
+			ParseStatus: domain.SourceParseParsed,
+			CreatedAt:   now,
+			UpdatedAt:   now,
+		},
+		SpanCount:  2,
+		ClaimCount: 3,
+		SummaryPage: &domain.PageRef{
+			ID:    pageID,
+			Path:  "sources/" + sourceID.String() + ".md",
+			Title: "来源：notes.md",
+		},
+		LatestJob: &domain.JobRef{
+			ID:       jobID,
+			Status:   domain.JobSucceeded,
+			Attempts: 1,
+		},
+	}}}
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/documents", nil)
+	req.Header.Set("X-API-Key", testAPIKey)
+	rec := httptest.NewRecorder()
+
+	NewHandler(Deps{Service: service, APIKey: testAPIKey}).ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d: %s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+	var body documentListResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode body: %v", err)
+	}
+	if len(body.Documents) != 1 {
+		t.Fatalf("len(documents) = %d, want 1", len(body.Documents))
+	}
+	document := body.Documents[0]
+	if document.ID != sourceID.String() || document.SpanCount != 2 || document.ClaimCount != 3 {
+		t.Fatalf("document = %#v", document)
+	}
+	if document.SummaryPage == nil || document.SummaryPage.ID != pageID.String() {
+		t.Fatalf("summary page = %#v", document.SummaryPage)
+	}
+	if document.LatestJob == nil || document.LatestJob.Status != domain.JobSucceeded {
+		t.Fatalf("latest job = %#v", document.LatestJob)
+	}
+}
+
+func TestListPagesWithSourceFilter(t *testing.T) {
+	sourceID := uuid.New()
+	pageID := uuid.New()
+	now := time.Now().UTC()
+	service := &fakeService{pages: []domain.PageSummary{{
+		ID:              pageID,
+		Path:            "sources/" + sourceID.String() + ".md",
+		Type:            domain.PageTypeSource,
+		Title:           "来源：notes.md",
+		Status:          domain.PageStatusPublished,
+		ReviewState:     domain.PageReviewAuto,
+		SourceID:        &sourceID,
+		CurrentRevision: 2,
+		CreatedAt:       now,
+		UpdatedAt:       now,
+		ClaimCount:      3,
+	}}}
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/pages?source_id="+sourceID.String(), nil)
+	req.Header.Set("X-API-Key", testAPIKey)
+	rec := httptest.NewRecorder()
+
+	NewHandler(Deps{Service: service, APIKey: testAPIKey}).ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d: %s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+	if service.lastPageSource == nil || *service.lastPageSource != sourceID {
+		t.Fatalf("page source filter = %v, want %s", service.lastPageSource, sourceID)
+	}
+	var body pageListResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode body: %v", err)
+	}
+	if len(body.Pages) != 1 || body.Pages[0].ClaimCount != 3 {
+		t.Fatalf("pages = %#v", body.Pages)
+	}
+}
+
+func TestListPagesRejectsInvalidSourceFilter(t *testing.T) {
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/pages?source_id=not-a-uuid", nil)
+	req.Header.Set("X-API-Key", testAPIKey)
+	rec := httptest.NewRecorder()
+
+	NewHandler(Deps{Service: &fakeService{}, APIKey: testAPIKey}).ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusBadRequest)
+	}
+}
+
+func TestGetPageDetail(t *testing.T) {
+	pageID := uuid.New()
+	sourceID := uuid.New()
+	claimID := uuid.New()
+	spanID := uuid.New()
+	now := time.Now().UTC()
+	service := &fakeService{pageDetail: domain.PageDetail{
+		Page: domain.Page{
+			ID:              pageID,
+			Path:            "sources/" + sourceID.String() + ".md",
+			Type:            domain.PageTypeSource,
+			Title:           "来源：notes.md",
+			Content:         "# 来源：notes.md",
+			Status:          domain.PageStatusPublished,
+			ReviewState:     domain.PageReviewAuto,
+			SourceID:        &sourceID,
+			CurrentRevision: 1,
+			CreatedAt:       now,
+			UpdatedAt:       now,
+		},
+		Claims: []domain.ClaimDetail{{
+			Claim: domain.Claim{
+				ID:          claimID,
+				ContentHash: "claim-hash",
+				Text:        "第一句事实。",
+				Status:      domain.ClaimActive,
+				Confidence:  0.6,
+			},
+			Evidence: []domain.EvidenceDetail{{
+				ClaimEvidence: domain.ClaimEvidence{
+					ID:          uuid.New(),
+					ClaimID:     claimID,
+					SpanID:      spanID,
+					Quote:       "第一句事实。",
+					SupportType: "supports",
+				},
+				SourceID:       sourceID,
+				SourceFilename: "notes.md",
+				SpanOrdinal:    0,
+				SpanCharStart:  0,
+				SpanCharEnd:    6,
+				SpanText:       "第一句事实。",
+			}},
+		}},
+	}}
+
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/pages/"+pageID.String(), nil)
+	req.Header.Set("X-API-Key", testAPIKey)
+	rec := httptest.NewRecorder()
+
+	NewHandler(Deps{Service: service, APIKey: testAPIKey}).ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d: %s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+	var body pageDetailResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode body: %v", err)
+	}
+	if body.ID != pageID.String() || body.ClaimCount != 1 || len(body.Claims) != 1 {
+		t.Fatalf("page detail = %#v", body)
+	}
+	if len(body.Claims[0].Evidence) != 1 || body.Claims[0].Evidence[0].Source.Filename != "notes.md" {
+		t.Fatalf("claims evidence = %#v", body.Claims[0].Evidence)
+	}
+}
+
+func TestGetClaimDetail(t *testing.T) {
+	claimID := uuid.New()
+	service := &fakeService{claimDetail: domain.ClaimDetail{
+		Claim: domain.Claim{
+			ID:          claimID,
+			ContentHash: "claim-hash",
+			Text:        "第一句事实。",
+			Status:      domain.ClaimActive,
+			Confidence:  0.6,
+		},
+	}}
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/claims/"+claimID.String(), nil)
+	req.Header.Set("X-API-Key", testAPIKey)
+	rec := httptest.NewRecorder()
+
+	NewHandler(Deps{Service: service, APIKey: testAPIKey}).ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d: %s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+	var body claimDetailResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode body: %v", err)
+	}
+	if body.ID != claimID.String() {
+		t.Fatalf("claim id = %q", body.ID)
+	}
+}
+
+func TestGetPageNotFound(t *testing.T) {
+	service := &fakeService{pageErr: domain.ErrNotFound}
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/pages/"+uuid.NewString(), nil)
+	req.Header.Set("X-API-Key", testAPIKey)
+	rec := httptest.NewRecorder()
+
+	NewHandler(Deps{Service: service, APIKey: testAPIKey}).ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusNotFound {
+		t.Fatalf("status = %d, want %d", rec.Code, http.StatusNotFound)
 	}
 }
 

@@ -41,6 +41,10 @@ type Repository interface {
 	CreateSourceAndJob(ctx context.Context, input CreateSourceInput) (domain.Source, domain.IngestJob, bool, error)
 	GetSource(ctx context.Context, id uuid.UUID) (domain.Source, error)
 	GetJob(ctx context.Context, id uuid.UUID) (domain.IngestJob, error)
+	ListSourceSummaries(ctx context.Context) ([]domain.SourceSummary, error)
+	ListPages(ctx context.Context, sourceID *uuid.UUID) ([]domain.PageSummary, error)
+	GetPageDetail(ctx context.Context, id uuid.UUID) (domain.PageDetail, error)
+	GetClaimDetail(ctx context.Context, id uuid.UUID) (domain.ClaimDetail, error)
 	ClaimJob(ctx context.Context, workerID string, lease time.Duration, maxAttempts int) (*ClaimedJob, error)
 	CompleteIngest(ctx context.Context, input CompleteIngestInput) error
 	FailJob(ctx context.Context, sourceID, jobID uuid.UUID, message string, maxAttempts int) error
