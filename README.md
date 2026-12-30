@@ -223,3 +223,7 @@ pnpm --dir web lint
 3. 实现 Wiki 编译器、审核事件和增量页面重建。
 4. 将前端 mock 数据替换为真实 API。
 5. 接入混合检索与带引用的问答。
+
+## 协作约定
+
+后续提交信息、Pull Request / Issue 描述、项目文档和界面文案统一使用中文；提交格式、工程边界与验证要求见 [AGENTS.md](AGENTS.md)。
