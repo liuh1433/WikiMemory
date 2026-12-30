@@ -8,18 +8,20 @@ WikiMemory 是一个本地优先的知识编译器：把原始文档解析成可
 
 ## 当前状态
 
-当前处于 **M1：证据优先摄入的第一阶段**。前端交互原型完成，后端已经接通文档上传、Markdown/TXT 解析、Source Span 和异步 Worker；下一步是 Claim 抽取、来源摘要页与前端真实 API 接入。
+当前处于 **M1：后端的证据优先摄入链路已打通**。文档上传、Markdown/TXT 解析、Source Span、Claim 抽取、证据绑定和来源摘要页已经落地；前端仍使用本地 mock 数据，下一步是 Claim/页面查询 API 与前端接入。
 
 | 部分 | 状态 |
 |---|---|
 | React / Vite 前端 | 已完成，仍使用本地 mock 数据展示完整交互 |
 | Go API | `GET /healthz`、`POST /api/v1/documents`、`GET /api/v1/documents/{id}`、`GET /api/v1/jobs/{id}`；`/api/v1` 需要 `X-API-Key` |
-| PostgreSQL + pgvector | 本地 Docker Compose 与初始迁移已就绪 |
-| 摄入流水线 | Markdown/TXT 上传、内容哈希幂等、任务队列、异步 Worker 与 Source Span 已实现 |
-| Claim 抽取、来源摘要页与 Wiki 编译 | 下一步 |
+| PostgreSQL + pgvector | 本地 Docker Compose 与两版迁移已就绪 |
+| 摄入流水线 | Markdown/TXT 上传、内容哈希幂等、任务队列、异步 Worker、Source Span 已实现 |
+| Claim 与来源摘要页 | Fake 规则抽取、Claim/Evidence 表、内容哈希去重与来源摘要页生成已实现 |
+| Claim/页面查询 API 与前端接入 | 下一步 |
+| Wiki 编译、实体与冲突、Vault 投影 | 规划在 M2 |
 | RAG / 混合检索 / 引用问答 | 规划在 M3 |
 
-前端原型可以直接体验；后端摄入 API 已经可用，但前端尚未切换到真实 API。
+前端原型可以直接体验；来源页与 Claim 已经进入数据库，但尚未暴露查询 API，前端也尚未切换到真实 API。
 
 ## 核心思路
 
@@ -86,7 +88,7 @@ migrate -path migrations \
   -database "postgres://wikimemory:wikimemory_dev@127.0.0.1:5432/wikimemory?sslmode=disable" up
 ```
 
-初始迁移会启用 `vector` 扩展，并创建 `source`、`span`、`ingest_job` 三张表。
+迁移会启用 `vector` 扩展，并创建 `source`、`span`、`ingest_job`，以及 `claim`、`claim_evidence`、`page`、`page_claim`。
 
 ### 3. 启动 API
 
@@ -122,7 +124,7 @@ export WIKIMEMORY_DATA_DIR="./data"
 go run ./cmd/worker
 ```
 
-Worker 会领取 `ingest_job`，读取原始文件并写入 `span`。
+Worker 会领取 `ingest_job`，读取原始文件，写入 `span`、Claim、证据关系与来源摘要页。当前 Claim 抽取使用确定性的 Fake 规则抽取器，后续可替换为 LLM 实现。
 
 ### 5. 启动前端
 
@@ -165,7 +167,9 @@ curl -X POST \
   http://127.0.0.1:8080/api/v1/documents
 ```
 
-上传会按文件内容计算 SHA-256；相同内容重复上传时返回已有来源，不重复创建任务。解析在 Worker 中异步执行，失败任务最多尝试 3 次，仍失败时将来源设为 `failed`。
+上传会按文件内容计算 SHA-256；相同内容重复上传时返回已有来源，不重复创建任务。解析、Claim 抽取和来源摘要页生成在 Worker 中异步执行，失败任务最多尝试 3 次，仍失败时将来源设为 `failed`。
+
+当前尚未提供 Claim 与页面的查询 API；这两类对象已经持久化在数据库中。
 
 ## 容器化部署
 
@@ -194,7 +198,7 @@ docker compose up -d --build
 - `db`：PostgreSQL 17 + pgvector，数据保存在 `wikimemory_pgdata` 卷中；
 - `migrate`：等待数据库健康后执行 `migrations/`，完成后退出；
 - `api`：Go API，构建阶段使用 `Dockerfile`，只绑定宿主机 `127.0.0.1:8080`；
-- `worker`：同一镜像中的异步解析进程，读取原始文件并写入 Source Span；
+- `worker`：同一镜像中的异步解析进程，读取原始文件并写入 Source Span、Claim 与来源摘要页；
 - `web`：Node 多阶段构建前端，再由 Nginx 提供静态资源并反向代理 `/healthz` 与 `/api/`，对宿主机暴露 80 端口。
 
 原始上传文件与 Worker 共享 `wikimemory_data` 卷。对外访问 `/api/v1/*` 需要 `X-API-Key`，值来自 `.env` 中的 `WIKIMEMORY_API_KEY`。
@@ -241,7 +245,7 @@ flowchart LR
 当前已落地与后续规划的关系：
 
 - **M0**：Go API / worker 骨架、PostgreSQL 初始 schema、前端交互原型。
-- **M1（进行中）**：文件上传、Markdown/TXT 解析、Source Span 与异步 Worker 已落地；Claim 抽取与来源摘要页待完成。
+- **M1（进行中）**：文件上传、Markdown/TXT 解析、Source Span、异步 Worker、Claim/证据关系与来源摘要页已落地；Claim/页面查询 API 与前端接入待完成。
 - **M2**：实体解析、Wiki 页面编译、冲突标记、Vault 投影、索引与日志。
 - **M3**：混合检索、带引用回答、引用校验与无证据拒答。
 - **M4**：评测集、基线对比、完整上传 → 编译 → 问答演示。
@@ -255,10 +259,16 @@ Obsidian Vault 是 Wiki 编译结果的一种兼容投影，数据存储仍然�
 | `source` | 不可变来源文档：内容哈希、文件名、存储路径、解析状态 |
 | `span` | 来源文档中的可定位片段：页码、章节路径、字符区间、校验和 |
 | `ingest_job` | 摄入任务队列：状态、重试次数、锁与运行时间 |
+| `claim` | 可核验的原子 Claim：文本、内容哈希、状态、置信度与抽取器版本 |
+| `claim_evidence` | Claim 与证据块的绑定：引用文本、支撑类型与抽取器版本 |
+| `page` | 编译页面：路径、类型、标题、正文、修订号与审核状态 |
+| `page_claim` | 页面引用的 Claim 及所在段落、排序 |
 
-`pgvector` 扩展已经在迁移中启用，为后续 Claim / 检索索引做准备。
+`pgvector` 扩展已经在迁移中启用，为后续检索索引做准备。
 
 `span.char_start` 与 `span.char_end` 目前按 Unicode 码点计数，区间为左闭右开；`checksum` 是证据文本的 SHA-256。上传文件的原始内容保存在 `WIKIMEMORY_DATA_DIR/raw/`，按内容哈希命名。
+
+Claim 的内容哈希按规范化文本计算；完全相同文本的 Claim 会复用同一行并追加证据来源。来源摘要页当前写入 `sources/<source_id>.md`，页面正文由来源元数据、Claim 列表和证据引用生成。
 
 ## 项目结构
 
@@ -268,9 +278,11 @@ Obsidian Vault 是 Wiki 编译结果的一种兼容投影，数据存储仍然�
 │   ├── api/                 Go API 入口
 │   └── worker/              异步解析 Worker
 ├── internal/config/         环境配置
-├── internal/domain/         领域模型
+├── internal/domain/         领域模型与稳定 ID
 ├── internal/parsing/        Markdown/TXT 解析与 Span 切分
+├── internal/claims/         Claim 抽取接口、Fake 抽取器与证据校验
 ├── internal/ingest/         上传用例、任务处理与 Worker
+├── internal/wiki/           来源摘要页编译
 ├── internal/store/postgres/ PostgreSQL 仓库
 ├── internal/httpapi/        HTTP API、认证与测试
 ├── migrations/              PostgreSQL schema 迁移
@@ -311,10 +323,10 @@ pnpm --dir web lint
 
 ## 下一步
 
-1. 增加 Claim / Evidence 数据表与 LLM 抽取接口，先以 Fake 抽取器跑通来源摘要页。
-2. 将前端上传、文档列表和任务状态替换为真实 API，并处理 API Key 设置。
+1. 增加 Claim 与页面查询 API，并将前端上传、文档列表、来源页和证据面板接入真实 API；同时确定前端 API Key 的安全传入方式。
+2. 将 Fake 抽取器替换为可配置的 LLM 抽取器，保留证据校验、内容哈希去重与失败重试。
 3. 扩展 HTML、PDF、DOCX 解析与页码/版面信息。
-4. 实现 Wiki 编译器、审核事件与增量页面重建。
+4. 实现 Wiki 编译器、实体页面、冲突审核与增量页面重建。
 5. 接入混合检索与带引用的问答。
 
 ## 协作约定

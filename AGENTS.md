@@ -58,11 +58,12 @@
 
 - 项目定位：本地优先的知识编译器，数据流为 `Raw → Claim/Evidence → Wiki Page`。
 - 后端使用 Go 1.24；当前实现 `GET /healthz`、`POST /api/v1/documents`、`GET /api/v1/documents/{id}`、`GET /api/v1/jobs/{id}`。
-- 文档上传目前支持 Markdown（`.md`、`.markdown`）与纯文本（`.txt`），按内容哈希幂等；原始文件存入 `WIKIMEMORY_DATA_DIR/raw/`，由独立 Worker 异步解析为 `span`。
+- 文档上传目前支持 Markdown（`.md`、`.markdown`）与纯文本（`.txt`），按内容哈希幂等；原始文件存入 `WIKIMEMORY_DATA_DIR/raw/`，由独立 Worker 异步解析为 `span`、抽取 Claim、绑定证据并生成来源摘要页。
+- 当前 Claim 抽取使用确定性的 Fake 规则抽取器；相同文本的 Claim 按内容哈希复用并追加证据。来源摘要页写入 `sources/<source_id>.md`。
 - `/api/v1/*` 使用 `X-API-Key` 认证；未配置 `WIKIMEMORY_API_KEY` 时返回 503。
-- 数据库使用 PostgreSQL 17 + pgvector；迁移位于 `migrations/`，当前有 `source`、`span`、`ingest_job` 三张表。
-- 前端位于 `web/`，使用 React + TypeScript + Vite，当前交互原型已完成，数据来自 `web/src/data/mock.ts`。
-- 下一步优先完成 M1 剩余部分：Claim/Evidence 数据模型、可插拔 Claim 抽取接口（先以 Fake 实现）、来源摘要页，并接入前端真实 API。
+- 数据库使用 PostgreSQL 17 + pgvector；迁移位于 `migrations/`，当前包含 `source`、`span`、`ingest_job`、`claim`、`claim_evidence`、`page`、`page_claim`。
+- 前端位于 `web/`，使用 React + TypeScript + Vite，当前交互原型已完成，数据来自 `web/src/data/mock.ts`，尚未接入真实 API。
+- 下一步优先增加 Claim 与页面查询 API，并将前端上传、文档列表、来源页和证据面板接入真实 API；之后再接入真实 LLM 抽取器与更多文件格式。
 
 界面与性能约定：
 
@@ -89,12 +90,15 @@ pnpm --dir web lint
 
 涉及数据模型或迁移时，同时检查 `docker compose` 与迁移命令是否仍然可用。
 
-涉及上传与解析时，至少验证一条完整的 `上传 → Worker → 来源状态 / Span` 链路，并检查重复上传幂等。
+涉及上传与解析时，至少验证一条完整的 `上传 → Worker → 来源状态 / Span / Claim / 来源摘要页` 链路，并检查重复上传幂等。
+
+涉及 Claim 抽取时，验证每条 Claim 至少有一个有效证据、证据 quote 能在对应 Span 中找到，并检查相同 Claim 文本会复用并追加 evidence。
 
 ## 5. 当前边界
 
 - 前端交互原型已完成，但尚未接入 Go API；上传、文档列表和任务状态仍使用本地 mock；
-- Go API 已支持文档上传、来源查询和任务查询；尚未提供 Claim、检索或问答接口；
+- Go API 已支持文档上传、来源查询和任务查询；尚未提供 Claim/页面查询、检索或问答接口；
 - 当前仅支持 Markdown/TXT 解析；PDF、DOCX、HTML 与页码/版面信息尚未实现；
-- Claim 抽取、Claim/Evidence 表、来源摘要页、Wiki 编译、向量索引和 Obsidian Vault 投影仍在后续里程碑；
+- Claim 抽取目前使用 Fake 规则实现；真实 LLM 抽取器、实体与冲突处理、Wiki 编译器、向量索引和 Obsidian Vault 投影仍在后续里程碑；
+- 来源摘要页与 Claim/证据数据已经持久化，但尚未通过 API 暴露给前端；
 - 规划文档中的实现细节若与本约定冲突，以本文件记录的当前边界为准，除非明确调整方向。
