@@ -196,28 +196,36 @@ func (s *Store) ClaimJob(ctx context.Context, workerID string, lease time.Durati
 	return &ingest.ClaimedJob{Job: job, Source: source}, nil
 }
 
-// CompleteParse 替换来源的证据块，并将来源与任务标记为完成。
-func (s *Store) CompleteParse(ctx context.Context, sourceID, jobID uuid.UUID, spans []domain.Span) error {
+// CompleteIngest 在事务中写入证据块、Claim、证据关系与来源摘要页。
+func (s *Store) CompleteIngest(ctx context.Context, input ingest.CompleteIngestInput) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback(ctx)
 
-	if _, err := tx.Exec(ctx, `DELETE FROM span WHERE source_id = $1::uuid`, sourceID.String()); err != nil {
+	oldClaimIDs, err := claimIDsForSource(ctx, tx, input.SourceID)
+	if err != nil {
 		return err
 	}
 
-	for i := range spans {
-		span := spans[i]
-		spanID := deterministicSpanID(sourceID, span.Ordinal, span.Checksum)
+	if _, err := tx.Exec(ctx, `DELETE FROM span WHERE source_id = $1::uuid`, input.SourceID.String()); err != nil {
+		return err
+	}
+
+	for i := range input.Spans {
+		span := input.Spans[i]
+		spanID := span.ID
+		if spanID == uuid.Nil {
+			spanID = domain.SpanID(input.SourceID, span.Ordinal, span.Checksum)
+		}
 
 		if _, err := tx.Exec(ctx, `
 			INSERT INTO span (id, source_id, ordinal, page, section_path, char_start, char_end, text, checksum)
 			VALUES ($1::uuid, $2::uuid, $3, $4, $5, $6, $7, $8, $9)
 		`,
 			spanID.String(),
-			sourceID.String(),
+			input.SourceID.String(),
 			span.Ordinal,
 			nullableInt(span.Page),
 			nullableString(span.SectionPath),
@@ -230,11 +238,135 @@ func (s *Store) CompleteParse(ctx context.Context, sourceID, jobID uuid.UUID, sp
 		}
 	}
 
+	for i := range input.Claims {
+		claim := input.Claims[i]
+		claimID := claim.ID
+		if claimID == uuid.Nil {
+			claimID = domain.ClaimID(claim.ContentHash)
+		}
+
+		var storedID string
+		err := tx.QueryRow(ctx, `
+			INSERT INTO claim (
+				id, content_hash, text, status, confidence,
+				valid_from, valid_to, scope, extractor_version
+			)
+			VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9)
+			ON CONFLICT (content_hash) DO UPDATE SET
+				text = EXCLUDED.text,
+				status = CASE
+					WHEN claim.status IN ('active', 'needs_review') THEN
+						CASE WHEN GREATEST(claim.confidence, EXCLUDED.confidence) >= 0.5
+							THEN 'active' ELSE 'needs_review' END
+					ELSE claim.status
+				END,
+				confidence = GREATEST(claim.confidence, EXCLUDED.confidence),
+				extractor_version = EXCLUDED.extractor_version,
+				updated_at = now()
+			RETURNING id::text
+		`,
+			claimID.String(),
+			claim.ContentHash,
+			claim.Text,
+			claim.Status,
+			claim.Confidence,
+			nullableTime(claim.ValidFrom),
+			nullableTime(claim.ValidTo),
+			nullableString(claim.Scope),
+			claim.ExtractorVersion,
+		).Scan(&storedID)
+		if err != nil {
+			return err
+		}
+		if storedID != claimID.String() {
+			return fmt.Errorf("Claim %s 已存在但 ID 不一致", claimID)
+		}
+	}
+
+	for i := range input.Evidence {
+		item := input.Evidence[i]
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO claim_evidence (
+				claim_id, span_id, quote, support_type, extractor_version
+			)
+			VALUES ($1::uuid, $2::uuid, $3, $4, $5)
+			ON CONFLICT (claim_id, span_id, quote) DO NOTHING
+		`,
+			item.ClaimID.String(),
+			item.SpanID.String(),
+			item.Quote,
+			item.SupportType,
+			item.ExtractorVersion,
+		); err != nil {
+			return err
+		}
+	}
+
+	for _, claimID := range oldClaimIDs {
+		if _, err := tx.Exec(ctx, `
+			DELETE FROM claim c
+			WHERE c.id = $1::uuid
+			  AND NOT EXISTS (SELECT 1 FROM claim_evidence ce WHERE ce.claim_id = c.id)
+		`, claimID); err != nil {
+			return err
+		}
+	}
+
+	var pageID string
+	err = tx.QueryRow(ctx, `
+		INSERT INTO page (
+			id, path, type, title, content, status, review_state,
+			source_id, current_revision
+		)
+		VALUES ($1::uuid, $2, $3, $4, $5, $6, $7, $8, $9)
+		ON CONFLICT (path) DO UPDATE SET
+			type = EXCLUDED.type,
+			title = EXCLUDED.title,
+			content = EXCLUDED.content,
+			status = EXCLUDED.status,
+			review_state = EXCLUDED.review_state,
+			source_id = EXCLUDED.source_id,
+			current_revision = page.current_revision + 1,
+			updated_at = now()
+		RETURNING id::text
+	`,
+		input.Page.ID.String(),
+		input.Page.Path,
+		input.Page.Type,
+		input.Page.Title,
+		input.Page.Content,
+		input.Page.Status,
+		input.Page.ReviewState,
+		nullableUUID(input.Page.SourceID),
+		input.Page.CurrentRevision,
+	).Scan(&pageID)
+	if err != nil {
+		return err
+	}
+
+	if _, err := tx.Exec(ctx, `DELETE FROM page_claim WHERE page_id = $1::uuid`, pageID); err != nil {
+		return err
+	}
+	for i := range input.PageClaims {
+		pageClaim := input.PageClaims[i]
+		if _, err := tx.Exec(ctx, `
+			INSERT INTO page_claim (page_id, claim_id, section, sort_order)
+			VALUES ($1::uuid, $2::uuid, $3, $4)
+		`,
+			pageID,
+			pageClaim.ClaimID.String(),
+			pageClaim.Section,
+			pageClaim.SortOrder,
+		); err != nil {
+			return err
+		}
+	}
+
 	if _, err := tx.Exec(ctx, `
 		UPDATE source
 		SET parse_status = 'parsed', updated_at = now()
 		WHERE id = $1::uuid
-	`, sourceID.String()); err != nil {
+	`, input.SourceID.String()); err != nil {
 		return err
 	}
 
@@ -246,12 +378,12 @@ func (s *Store) CompleteParse(ctx context.Context, sourceID, jobID uuid.UUID, sp
 			locked_until = NULL,
 			updated_at = now()
 		WHERE id = $1::uuid
-	`, jobID.String())
+	`, input.JobID.String())
 	if err != nil {
 		return err
 	}
 	if tag.RowsAffected() == 0 {
-		return fmt.Errorf("摄入任务 %s 不存在", jobID)
+		return fmt.Errorf("摄入任务 %s 不存在", input.JobID)
 	}
 
 	return tx.Commit(ctx)
@@ -388,8 +520,30 @@ func scanJob(row pgx.Row) (domain.IngestJob, error) {
 	return job, nil
 }
 
-func deterministicSpanID(sourceID uuid.UUID, ordinal int, checksum string) uuid.UUID {
-	return uuid.NewSHA1(uuid.NameSpaceURL, []byte(fmt.Sprintf("%s:%d:%s", sourceID.String(), ordinal, checksum)))
+func claimIDsForSource(ctx context.Context, tx pgx.Tx, sourceID uuid.UUID) ([]string, error) {
+	rows, err := tx.Query(ctx, `
+		SELECT DISTINCT ce.claim_id::text
+		FROM claim_evidence ce
+		JOIN span s ON s.id = ce.span_id
+		WHERE s.source_id = $1::uuid
+	`, sourceID.String())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	claimIDs := make([]string, 0)
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		claimIDs = append(claimIDs, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return claimIDs, nil
 }
 
 func nullableInt(value *int) any {
@@ -404,4 +558,18 @@ func nullableString(value *string) any {
 		return nil
 	}
 	return *value
+}
+
+func nullableTime(value *time.Time) any {
+	if value == nil {
+		return nil
+	}
+	return *value
+}
+
+func nullableUUID(value *uuid.UUID) any {
+	if value == nil {
+		return nil
+	}
+	return value.String()
 }

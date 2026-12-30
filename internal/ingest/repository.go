@@ -24,6 +24,17 @@ type ClaimedJob struct {
 	Source domain.Source
 }
 
+// CompleteIngestInput 汇总一次成功摄入需要事务写入的全部结果。
+type CompleteIngestInput struct {
+	SourceID   uuid.UUID
+	JobID      uuid.UUID
+	Spans      []domain.Span
+	Claims     []domain.Claim
+	Evidence   []domain.ClaimEvidence
+	Page       domain.Page
+	PageClaims []domain.PageClaim
+}
+
 // Repository 是摄入用例的持久化边界。
 type Repository interface {
 	FindSourceByHash(ctx context.Context, contentHash string) (domain.Source, bool, error)
@@ -31,6 +42,6 @@ type Repository interface {
 	GetSource(ctx context.Context, id uuid.UUID) (domain.Source, error)
 	GetJob(ctx context.Context, id uuid.UUID) (domain.IngestJob, error)
 	ClaimJob(ctx context.Context, workerID string, lease time.Duration, maxAttempts int) (*ClaimedJob, error)
-	CompleteParse(ctx context.Context, sourceID, jobID uuid.UUID, spans []domain.Span) error
+	CompleteIngest(ctx context.Context, input CompleteIngestInput) error
 	FailJob(ctx context.Context, sourceID, jobID uuid.UUID, message string, maxAttempts int) error
 }

@@ -10,8 +10,10 @@ import (
 	"strings"
 	"time"
 
+	"wikimemory/internal/claims"
 	"wikimemory/internal/domain"
 	"wikimemory/internal/parsing"
+	"wikimemory/internal/wiki"
 )
 
 const (
@@ -28,16 +30,27 @@ type Processor struct {
 	pollInterval time.Duration
 	maxAttempts  int
 	lease        time.Duration
+	extractor    claims.Extractor
 	logger       *slog.Logger
 }
 
 // NewProcessor 构造解析 Worker。
-func NewProcessor(repo Repository, dataDir, workerID string, pollInterval time.Duration, maxAttempts int, logger *slog.Logger) *Processor {
+func NewProcessor(
+	repo Repository,
+	dataDir, workerID string,
+	pollInterval time.Duration,
+	maxAttempts int,
+	extractor claims.Extractor,
+	logger *slog.Logger,
+) *Processor {
 	if pollInterval <= 0 {
 		pollInterval = defaultWorkerPollInterval
 	}
 	if maxAttempts <= 0 {
 		maxAttempts = defaultWorkerMaxAttempts
+	}
+	if extractor == nil {
+		extractor = claims.NewFakeExtractor()
 	}
 	if logger == nil {
 		logger = slog.Default()
@@ -49,6 +62,7 @@ func NewProcessor(repo Repository, dataDir, workerID string, pollInterval time.D
 		pollInterval: pollInterval,
 		maxAttempts:  maxAttempts,
 		lease:        defaultJobLease,
+		extractor:    extractor,
 		logger:       logger,
 	}
 }
@@ -97,15 +111,43 @@ func (p *Processor) process(ctx context.Context, claimed *ClaimedJob) {
 		return
 	}
 
-	if err := p.repo.CompleteParse(ctx, claimed.Source.ID, claimed.Job.ID, spans); err != nil {
+	candidates, err := p.extractor.Extract(ctx, spans)
+	if err != nil {
 		if ctx.Err() != nil {
 			return
 		}
-		p.fail(ctx, claimed, "保存解析结果失败", err, logger)
+		p.fail(ctx, claimed, "抽取 Claim 失败", err, logger)
+		return
+	}
+	claimModels, evidence := claims.Materialize(spans, candidates, p.extractor.Version())
+
+	pageSource := claimed.Source
+	pageSource.ParseStatus = domain.SourceParseParsed
+	page, pageClaims := wiki.BuildSourcePage(pageSource, spans, claimModels, evidence)
+
+	err = p.repo.CompleteIngest(ctx, CompleteIngestInput{
+		SourceID:   claimed.Source.ID,
+		JobID:      claimed.Job.ID,
+		Spans:      spans,
+		Claims:     claimModels,
+		Evidence:   evidence,
+		Page:       page,
+		PageClaims: pageClaims,
+	})
+	if err != nil {
+		if ctx.Err() != nil {
+			return
+		}
+		p.fail(ctx, claimed, "保存摄入结果失败", err, logger)
 		return
 	}
 
-	logger.Info("摄入任务成功", "spans", len(spans))
+	logger.Info(
+		"摄入任务成功",
+		"spans", len(spans),
+		"claims", len(claimModels),
+		"evidence", len(evidence),
+	)
 }
 
 func (p *Processor) fail(ctx context.Context, claimed *ClaimedJob, message string, cause error, logger *slog.Logger) {
@@ -142,6 +184,7 @@ func (p *Processor) parseSource(source domain.Source) ([]domain.Span, error) {
 	spans := make([]domain.Span, len(parsed))
 	for i := range parsed {
 		spans[i] = domain.Span{
+			ID:          domain.SpanID(source.ID, parsed[i].Ordinal, parsed[i].Checksum),
 			SourceID:    source.ID,
 			Ordinal:     parsed[i].Ordinal,
 			Page:        parsed[i].Page,

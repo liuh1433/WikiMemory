@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"wikimemory/internal/claims"
 	"wikimemory/internal/config"
 	"wikimemory/internal/ingest"
 	"wikimemory/internal/store/postgres"
@@ -46,6 +47,7 @@ func main() {
 		cfg.WorkerID,
 		cfg.PollInterval,
 		cfg.MaxAttempts,
+		claims.NewFakeExtractor(),
 		slog.Default(),
 	)
 

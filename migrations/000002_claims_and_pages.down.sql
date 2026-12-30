@@ -1,0 +1,4 @@
+DROP TABLE IF EXISTS page_claim;
+DROP TABLE IF EXISTS page;
+DROP TABLE IF EXISTS claim_evidence;
+DROP TABLE IF EXISTS claim;

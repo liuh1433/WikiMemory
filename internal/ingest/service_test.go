@@ -21,6 +21,8 @@ type fakeRepository struct {
 	lastCreate    CreateSourceInput
 	createdSource domain.Source
 	createdJob    domain.IngestJob
+	completeCalls int
+	lastComplete  CompleteIngestInput
 }
 
 func newFakeRepository() *fakeRepository {
@@ -85,7 +87,9 @@ func (r *fakeRepository) ClaimJob(_ context.Context, _ string, _ time.Duration, 
 	return nil, nil
 }
 
-func (r *fakeRepository) CompleteParse(_ context.Context, _, _ uuid.UUID, _ []domain.Span) error {
+func (r *fakeRepository) CompleteIngest(_ context.Context, input CompleteIngestInput) error {
+	r.completeCalls++
+	r.lastComplete = input
 	return nil
 }
 
