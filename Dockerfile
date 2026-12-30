@@ -2,6 +2,8 @@ FROM golang:1.27.5-alpine AS build
 
 WORKDIR /src
 
+ENV GOPROXY=https://goproxy.cn,direct
+
 COPY go.mod go.sum ./
 RUN go mod download
 
