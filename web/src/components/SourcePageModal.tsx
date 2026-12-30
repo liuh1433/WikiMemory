@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { FileText, Loader2, X } from 'lucide-react'
 import { errorMessage, getPage } from '../api'
 import type { PageDetail } from '../api'
@@ -43,7 +44,7 @@ export function SourcePageModal({ pageId, onClose }: SourcePageModalProps) {
 
   const evidenceCount = page?.claims.reduce((total, claim) => total + claim.evidence.length, 0) ?? 0
 
-  return (
+  return createPortal(
     <div
       className="modal-backdrop"
       role="presentation"
@@ -124,6 +125,7 @@ export function SourcePageModal({ pageId, onClose }: SourcePageModalProps) {
           ) : null}
         </div>
       </section>
-    </div>
+    </div>,
+    document.body,
   )
 }

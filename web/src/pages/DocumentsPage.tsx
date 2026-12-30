@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   ArrowUpRight,
   ChevronRight,
@@ -304,15 +305,16 @@ export function DocumentsPage({
         </div>
       </section>
 
-      {selectedDoc ? (
-        <div
-          className="drawer-backdrop"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) closeDrawer()
-          }}
-        >
-          <aside className="document-drawer" aria-label="文档详情">
+      {selectedDoc
+        ? createPortal(
+            <div
+              className="drawer-backdrop"
+              role="presentation"
+              onMouseDown={(event) => {
+                if (event.target === event.currentTarget) closeDrawer()
+              }}
+            >
+              <aside className="document-drawer" aria-label="文档详情">
             <div className="drawer-head">
               <div className="drawer-heading">
                 <span className={`file-tile ${selectedDoc.kind}`}>
@@ -423,9 +425,11 @@ export function DocumentsPage({
                 <ArrowUpRight size={15} />
               </button>
             </div>
-          </aside>
-        </div>
-      ) : null}
+              </aside>
+            </div>,
+            document.body,
+          )
+        : null}
 
       {sourcePageId ? (
         <SourcePageModal pageId={sourcePageId} onClose={() => setSourcePageId(null)} />
