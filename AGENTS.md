@@ -57,10 +57,12 @@
 ## 3. 当前工程约定
 
 - 项目定位：本地优先的知识编译器，数据流为 `Raw → Claim/Evidence → Wiki Page`。
-- 后端使用 Go 1.24；当前只实现 `GET /healthz`。
+- 后端使用 Go 1.24；当前实现 `GET /healthz`、`POST /api/v1/documents`、`GET /api/v1/documents/{id}`、`GET /api/v1/jobs/{id}`。
+- 文档上传目前支持 Markdown（`.md`、`.markdown`）与纯文本（`.txt`），按内容哈希幂等；原始文件存入 `WIKIMEMORY_DATA_DIR/raw/`，由独立 Worker 异步解析为 `span`。
+- `/api/v1/*` 使用 `X-API-Key` 认证；未配置 `WIKIMEMORY_API_KEY` 时返回 503。
 - 数据库使用 PostgreSQL 17 + pgvector；迁移位于 `migrations/`，当前有 `source`、`span`、`ingest_job` 三张表。
 - 前端位于 `web/`，使用 React + TypeScript + Vite，当前交互原型已完成，数据来自 `web/src/data/mock.ts`。
-- 下一步优先实现 M1：文档上传、解析、Source Span、Claim 与证据绑定，再接入前端。
+- 下一步优先完成 M1 剩余部分：Claim/Evidence 数据模型、可插拔 Claim 抽取接口（先以 Fake 实现）、来源摘要页，并接入前端真实 API。
 
 界面与性能约定：
 
@@ -87,9 +89,12 @@ pnpm --dir web lint
 
 涉及数据模型或迁移时，同时检查 `docker compose` 与迁移命令是否仍然可用。
 
+涉及上传与解析时，至少验证一条完整的 `上传 → Worker → 来源状态 / Span` 链路，并检查重复上传幂等。
+
 ## 5. 当前边界
 
-- 前端交互原型已完成，但尚未接入 Go API；
-- Go API 目前只有健康检查，没有上传、检索或问答接口；
-- Wiki 编译、Claim 抽取、向量索引和 Obsidian Vault 投影仍在后续里程碑；
+- 前端交互原型已完成，但尚未接入 Go API；上传、文档列表和任务状态仍使用本地 mock；
+- Go API 已支持文档上传、来源查询和任务查询；尚未提供 Claim、检索或问答接口；
+- 当前仅支持 Markdown/TXT 解析；PDF、DOCX、HTML 与页码/版面信息尚未实现；
+- Claim 抽取、Claim/Evidence 表、来源摘要页、Wiki 编译、向量索引和 Obsidian Vault 投影仍在后续里程碑；
 - 规划文档中的实现细节若与本约定冲突，以本文件记录的当前边界为准，除非明确调整方向。
