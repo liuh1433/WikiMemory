@@ -8,20 +8,21 @@ WikiMemory 是一个本地优先的知识编译器：把原始文档解析成可
 
 ## 当前状态
 
-当前处于 **M1：后端的证据优先摄入链路已打通**。文档上传、Markdown/TXT 解析、Source Span、Claim 抽取、证据绑定和来源摘要页已经落地；前端仍使用本地 mock 数据，下一步是 Claim/页面查询 API 与前端接入。
+当前处于 **M1：后端的证据优先摄入链路与查询 API 已打通**。文档上传、Markdown/TXT 解析、Source Span、Claim 抽取、证据绑定、来源摘要页及查询接口已经落地；前端仍使用本地 mock 数据，下一步是前端接入真实 API。
 
 | 部分 | 状态 |
 |---|---|
 | React / Vite 前端 | 已完成，仍使用本地 mock 数据展示完整交互 |
-| Go API | `GET /healthz`、`POST /api/v1/documents`、`GET /api/v1/documents/{id}`、`GET /api/v1/jobs/{id}`；`/api/v1` 需要 `X-API-Key` |
+| Go API | 上传、来源、任务、文档列表、页面与 Claim 查询接口；`/api/v1` 需要 `X-API-Key` |
 | PostgreSQL + pgvector | 本地 Docker Compose 与两版迁移已就绪 |
 | 摄入流水线 | Markdown/TXT 上传、内容哈希幂等、任务队列、异步 Worker、Source Span 已实现 |
 | Claim 与来源摘要页 | Fake 规则抽取、Claim/Evidence 表、内容哈希去重与来源摘要页生成已实现 |
-| Claim/页面查询 API 与前端接入 | 下一步 |
+| Claim/页面查询 API | 已实现文档列表、页面列表/详情与 Claim 详情接口 |
+| 前端真实 API 接入 | 下一步 |
 | Wiki 编译、实体与冲突、Vault 投影 | 规划在 M2 |
 | RAG / 混合检索 / 引用问答 | 规划在 M3 |
 
-前端原型可以直接体验；来源页与 Claim 已经进入数据库，但尚未暴露查询 API，前端也尚未切换到真实 API。
+前端原型可以直接体验；来源页、Claim 与证据查询 API 已可用，但前端尚未切换到真实 API。
 
 ## 核心思路
 
@@ -155,8 +156,12 @@ make web-dev
 | 方法 | 路径 | 说明 |
 |---|---|---|
 | `POST` | `/api/v1/documents` | 上传文件，保存来源并创建解析任务；新文件返回 `202`，重复内容返回 `200` |
+| `GET` | `/api/v1/documents` | 查询文档列表，包含 Span/Claim 计数、来源摘要页与最近任务 |
 | `GET` | `/api/v1/documents/{id}` | 查询来源及解析状态 |
 | `GET` | `/api/v1/jobs/{id}` | 查询任务状态、重试次数与错误 |
+| `GET` | `/api/v1/pages` | 查询页面列表，可用 `source_id` 过滤 |
+| `GET` | `/api/v1/pages/{id}` | 查询页面正文及其引用的 Claim、证据与 Span |
+| `GET` | `/api/v1/claims/{id}` | 查询 Claim 及其全部证据 |
 
 上传示例：
 
@@ -169,7 +174,7 @@ curl -X POST \
 
 上传会按文件内容计算 SHA-256；相同内容重复上传时返回已有来源，不重复创建任务。解析、Claim 抽取和来源摘要页生成在 Worker 中异步执行，失败任务最多尝试 3 次，仍失败时将来源设为 `failed`。
 
-当前尚未提供 Claim 与页面的查询 API；这两类对象已经持久化在数据库中。
+页面详情中的证据会按页面所属来源过滤；独立 Claim 查询返回该 Claim 在全部来源中的证据。
 
 ## 容器化部署
 
@@ -245,7 +250,7 @@ flowchart LR
 当前已落地与后续规划的关系：
 
 - **M0**：Go API / worker 骨架、PostgreSQL 初始 schema、前端交互原型。
-- **M1（进行中）**：文件上传、Markdown/TXT 解析、Source Span、异步 Worker、Claim/证据关系与来源摘要页已落地；Claim/页面查询 API 与前端接入待完成。
+- **M1（进行中）**：文件上传、Markdown/TXT 解析、Source Span、异步 Worker、Claim/证据关系、来源摘要页与查询 API 已落地；前端真实 API 接入待完成。
 - **M2**：实体解析、Wiki 页面编译、冲突标记、Vault 投影、索引与日志。
 - **M3**：混合检索、带引用回答、引用校验与无证据拒答。
 - **M4**：评测集、基线对比、完整上传 → 编译 → 问答演示。
@@ -323,7 +328,7 @@ pnpm --dir web lint
 
 ## 下一步
 
-1. 增加 Claim 与页面查询 API，并将前端上传、文档列表、来源页和证据面板接入真实 API；同时确定前端 API Key 的安全传入方式。
+1. 将前端上传、文档列表、来源页和证据面板接入真实 API；同时确定前端 API Key 的安全传入方式。
 2. 将 Fake 抽取器替换为可配置的 LLM 抽取器，保留证据校验、内容哈希去重与失败重试。
 3. 扩展 HTML、PDF、DOCX 解析与页码/版面信息。
 4. 实现 Wiki 编译器、实体页面、冲突审核与增量页面重建。
