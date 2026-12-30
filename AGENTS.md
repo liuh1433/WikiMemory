@@ -62,15 +62,16 @@
 - 当前 Claim 抽取使用确定性的 Fake 规则抽取器；相同文本的 Claim 按内容哈希复用并追加证据。来源摘要页写入 `sources/<source_id>.md`。
 - `/api/v1/*` 使用 `X-API-Key` 认证；未配置 `WIKIMEMORY_API_KEY` 时返回 503。
 - 数据库使用 PostgreSQL 17 + pgvector；迁移位于 `migrations/`，当前包含 `source`、`span`、`ingest_job`、`claim`、`claim_evidence`、`page`、`page_claim`。
-- 前端位于 `web/`，使用 React + TypeScript + Vite，当前交互原型已完成，数据来自 `web/src/data/mock.ts`，尚未接入真实 API。
-- 下一步优先将前端上传、文档列表、来源页和证据面板接入真实 API；之后再接入真实 LLM 抽取器与更多文件格式。
+- 前端位于 `web/`，使用 React + TypeScript + Vite；文档库、上传、来源摘要页与 Claim/证据已通过 `web/src/api.ts` 接入真实 API，Wiki 概念页、问答与审核仍使用 `web/src/data/mock.ts` 中的原型数据。
+- 前端 API Key 由连接设置对话框输入并保存在浏览器本地；不得将 Key 写入静态构建产物或仓库。
+- 下一步接入真实 LLM 抽取器与更多文件格式，并将 Wiki 概念页、问答与审核接入后续里程碑。
 
 界面与性能约定：
 
 - 当前界面是苹果风格的轻量本地工作台：冷白表面、系统字体、4–16px 紧凑圆角、发丝分隔线和宽松留白。
 - 不再引入 Glisse 或整页实时 WebGL / 折射玻璃效果。此前液态玻璃接入因拖慢页面已回退，后续以性能优先。
 - 界面文案使用中文，直接描述产品行为；不要写大量防御性提示，也不要在界面文案中出现“演示”“Mock”“预置”等字样。
-- 数据接口未接通前，前端保持本地 mock 数据，不要把模拟行为描述成真实后端结果。
+- 已接通的数据只通过 `web/src/api.ts` 访问真实 Go API；尚未接通的 Wiki 概念页、问答与审核继续使用本地原型数据，不得把原型数据描述为真实后端结果。
 
 ## 4. 验证约定
 
@@ -88,6 +89,8 @@ pnpm --dir web build
 pnpm --dir web lint
 ```
 
+涉及前端 API 接入时，至少启动本地 API、Worker 与 Vite，在浏览器里验证 API Key 连接、文档列表、上传、来源摘要页以及 Claim/证据展示；必要时再对部署实例执行一次相同验证。
+
 涉及数据模型或迁移时，同时检查 `docker compose` 与迁移命令是否仍然可用。
 
 涉及上传与解析时，至少验证一条完整的 `上传 → Worker → 来源状态 / Span / Claim / 来源摘要页` 链路，并检查重复上传幂等。
@@ -96,9 +99,9 @@ pnpm --dir web lint
 
 ## 5. 当前边界
 
-- 前端交互原型已完成，但尚未接入 Go API；上传、文档列表和任务状态仍使用本地 mock；
+- M1 已完成并部署验证：前端文档库、上传、来源摘要页、Claim/证据与浏览器 API Key 连接设置已接入真实 API；
+- Wiki 概念页、问答与审核仍为本地原型，尚未接入对应后端接口；
 - Go API 已支持文档上传、来源/任务查询、文档列表、页面与 Claim 查询；尚未提供检索或问答接口；
 - 当前仅支持 Markdown/TXT 解析；PDF、DOCX、HTML 与页码/版面信息尚未实现；
 - Claim 抽取目前使用 Fake 规则实现；真实 LLM 抽取器、实体与冲突处理、Wiki 编译器、向量索引和 Obsidian Vault 投影仍在后续里程碑；
-- 来源摘要页、Claim/证据与查询 API 已可用，但前端尚未接入真实 API；
 - 规划文档中的实现细节若与本约定冲突，以本文件记录的当前边界为准，除非明确调整方向。
