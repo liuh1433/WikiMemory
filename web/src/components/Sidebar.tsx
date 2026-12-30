@@ -1,11 +1,13 @@
+import { Fragment } from 'react'
+import { useSelectionTrack } from './useSelectionTrack'
 import {
   BookOpen,
-  ChevronDown,
+  Settings2,
   Files,
   LayoutDashboard,
   MessageSquare,
   ShieldAlert,
-  Sparkles,
+  Database,
 } from 'lucide-react'
 import type { ViewKey } from '../data/mock'
 
@@ -15,19 +17,21 @@ interface SidebarProps {
   documentCount: number
   pendingReviews: number
   compilingCount: number
+  onConnect: () => void
   connected: boolean
 }
 
 const navItems: {
   id: ViewKey
+  group?: string
   label: string
   icon: typeof LayoutDashboard
 }[] = [
-  { id: 'overview', label: '总览', icon: LayoutDashboard },
-  { id: 'documents', label: '文档', icon: Files },
-  { id: 'wiki', label: 'Wiki', icon: BookOpen },
+  { id: 'overview', group: '工作台', label: '总览', icon: LayoutDashboard },
+  { id: 'documents', label: '文档库', icon: Files },
+  { id: 'wiki', group: '知识', label: 'Wiki', icon: BookOpen },
   { id: 'ask', label: '问答', icon: MessageSquare },
-  { id: 'review', label: '审核', icon: ShieldAlert },
+  { id: 'review', group: '管理', label: '审核', icon: ShieldAlert },
 ]
 
 export function Sidebar({
@@ -37,7 +41,9 @@ export function Sidebar({
   pendingReviews,
   compilingCount,
   connected,
+  onConnect,
 }: SidebarProps) {
+  const track = useSelectionTrack<HTMLElement>(view)
   return (
     <aside className="sidebar">
       <div className="brand">
@@ -47,21 +53,18 @@ export function Sidebar({
         </div>
         <div className="brand-copy">
           <div className="brand-name">WikiMemory</div>
-          <div className="brand-tagline">compiled knowledge</div>
         </div>
       </div>
 
-      <button type="button" className="workspace-switch">
+      <div className="workspace-switch">
         <span className="workspace-avatar">AI</span>
         <span className="workspace-copy">
           <span className="workspace-title">AI 研究库</span>
           <span className="workspace-meta">个人空间</span>
         </span>
-        <ChevronDown size={15} />
-      </button>
+      </div>
 
-      <div className="sidebar-section-label">工作台</div>
-      <nav className="nav-list" aria-label="主导航">
+      <nav ref={track} className="nav-list selection-track" aria-label="主导航">
         {navItems.map((item) => {
           const Icon = item.icon
           const isActive = view === item.id
@@ -73,41 +76,32 @@ export function Sidebar({
                 : null
 
           return (
-            <button
-              type="button"
-              key={item.id}
-              className={`nav-item ${isActive ? 'active' : ''}`}
-              aria-current={isActive ? 'page' : undefined}
-              aria-label={item.label}
-              title={item.label}
-              onClick={() => onNavigate(item.id)}
-            >
-              <Icon size={17} strokeWidth={isActive ? 2.2 : 1.8} />
-              <span className="nav-label">{item.label}</span>
-              {count ? <span className="nav-count">{count}</span> : null}
-            </button>
+            <Fragment key={item.id}>
+              {item.group && <div className="sidebar-section-label">{item.group}</div>}
+              <button
+                type="button"
+                className={`nav-item ${isActive ? 'active' : ''}`}
+                aria-current={isActive ? 'page' : undefined}
+                aria-label={item.label}
+                title={item.label}
+                onClick={() => onNavigate(item.id)}
+              >
+                <Icon size={20} strokeWidth={1.8} />
+                <span className="nav-label">{item.label}</span>
+                {count ? <span className="nav-count">{count}</span> : null}
+              </button>
+            </Fragment>
           )
         })}
       </nav>
 
       <div className="sidebar-spacer" />
 
-      <div className="compile-health">
-        <div className="health-head">
-          <span className={`health-dot ${connected ? '' : 'offline'}`} />
-          {connected ? '编译队列正常' : '尚未连接后端'}
-        </div>
-        <div className="health-copy">
-          <Sparkles size={13} />
-          <span>
-            {connected
-              ? compilingCount > 0
-                ? `${compilingCount} 个任务进行中`
-                : '队列空闲'
-              : '输入 API Key 开始'}
-          </span>
-        </div>
-      </div>
+      <button type="button" className="sidebar-connection" onClick={onConnect} aria-label="连接设置">
+        <Database size={20} strokeWidth={1.8} />
+        <span>{connected ? (compilingCount ? `${compilingCount} 个任务进行中` : '已连接') : '未连接'}</span>
+        <Settings2 size={16} />
+      </button>
 
       <div className="profile">
         <div className="profile-avatar">LS</div>
@@ -115,7 +109,6 @@ export function Sidebar({
           <div className="profile-name">林深</div>
           <div className="profile-role">个人开发者</div>
         </div>
-        <ChevronDown size={15} />
       </div>
     </aside>
   )

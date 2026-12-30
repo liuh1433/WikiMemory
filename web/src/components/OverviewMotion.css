@@ -1,0 +1,80 @@
+@font-face {
+  font-family: 'Roboto Flex';
+  src: url('@fontsource-variable/roboto-flex/files/roboto-flex-latin-full-normal.woff2') format('woff2');
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
+.dash-overview-card {
+  container-type: inline-size;
+  gap: 24px;
+}
+
+.dot-wave {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.pressure-word {
+  position: relative;
+  display: flex;
+  align-self: center;
+  align-items: baseline;
+  justify-content: center;
+  width: 46cqw;
+  padding: 24px 0;
+  user-select: none;
+  color: #b7ccec;
+  font: 400 7.4cqw/1 'Roboto Flex', sans-serif;
+  letter-spacing: -0.035em;
+}
+
+.pressure-word span {
+  --pressure: 0;
+  --weight: 260;
+  --width: 76;
+  font-variation-settings: 'opsz' 85,
+    'wght' calc(var(--weight) + (980 - var(--weight)) * var(--pressure)),
+    'wdth' calc(var(--width) + 52 * var(--pressure));
+  color: color-mix(in srgb, currentColor, #fff calc(var(--pressure) * 100%));
+  transition: font-variation-settings 180ms ease-out, color 180ms ease-out;
+}
+
+.pressure-word span:nth-child(-n+4) {
+  --weight: 850;
+  --width: 95;
+  color: #f0f5ff;
+}
+
+.dash-overview-count > span:first-child:not(.dash-loading-value),
+.dash-metric-value {
+  font-family: 'Roboto Flex', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+@container (max-width: 760px) {
+  .pressure-word { display: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dash-header h1 span,
+  .pressure-word span {
+    display: inline-block;
+    animation: overview-focus 560ms cubic-bezier(.2,.8,.2,1) backwards;
+  }
+
+  .dash-header h1 span + span { animation-delay: 90ms; }
+
+  @keyframes overview-focus {
+    from { opacity: 0; transform: translateY(12px); filter: blur(7px); }
+    to { opacity: 1; transform: translateY(0); filter: blur(0); }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pressure-word { pointer-events: none; }
+  .app-shell:has(.dashboard-page) .view-transition { animation: none; }
+}

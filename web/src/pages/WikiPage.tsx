@@ -1,3 +1,4 @@
+import { Segments } from '../components/Segments'
 import { useState } from 'react'
 import {
   ArrowUpRight,
@@ -68,28 +69,15 @@ export function WikiPage({
             从原始资料编译出的知识视图。{pages.length} 个核心页面，按 Claim 与证据重建。
           </p>
         </div>
-        <div className="segmented-control" role="tablist" aria-label="Wiki 视图">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'pages'}
-            className={tab === 'pages' ? 'active' : ''}
-            onClick={() => setTab('pages')}
-          >
-            <BookOpen size={15} />
-            页面
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'graph'}
-            className={tab === 'graph' ? 'active' : ''}
-            onClick={() => setTab('graph')}
-          >
-            <GitBranch size={15} />
-            图谱
-          </button>
-        </div>
+        <Segments
+          label="Wiki 视图"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { id: 'pages', content: <><BookOpen size={16} />页面</> },
+            { id: 'graph', content: <><GitBranch size={16} />图谱</> },
+          ]}
+        />
       </div>
 
       {tab === 'pages' ? (

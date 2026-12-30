@@ -8,6 +8,9 @@ importers:
 
   .:
     dependencies:
+      '@fontsource-variable/roboto-flex':
+        specifier: ^6.0.1
+        version: 6.0.1
       lucide-react:
         specifier: ^1.96.0
         version: 1.96.0(@types/react@19.3.4)(react@19.3.1)
@@ -41,6 +44,9 @@ importers:
         version: 8.4.6(@types/node@26.6.12)
 
 packages:
+
+  '@fontsource-variable/roboto-flex@6.0.1':
+    resolution: {integrity: sha512-LgKwt7di8CbFr2IOp6gONHQVwJy1rWAVieNi+vxTUr+D1Syer62taze7q3OSiFfPCNXJOzrtvWJxNZwle8TMeA==}
 
   '@oxc-project/types@0.164.0':
     resolution: {integrity: sha512-1JjEcP70HexWwqyVcprAljkmeuPuX455ayiUrqnbXEt3NeN/N0+qxCkln3Gywccyd625TfmrqY3nwoLyKO6r6g==}
@@ -622,6 +628,8 @@ packages:
         optional: true
 
 snapshots:
+
+  '@fontsource-variable/roboto-flex@6.0.1': {}
 
   '@oxc-project/types@0.164.0': {}
 

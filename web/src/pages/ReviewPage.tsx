@@ -7,6 +7,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import type { ReviewItem } from '../data/mock'
+import { CountUp } from '../components/OverviewMotion'
 
 interface ReviewPageProps {
   items: ReviewItem[]
@@ -33,11 +34,11 @@ export function ReviewPage({
         <div className="review-summary">
           <div>
             <span>待处理</span>
-            <strong>{pending.length}</strong>
+            <strong><CountUp value={pending.length} /></strong>
           </div>
           <div>
             <span>已处理</span>
-            <strong>{resolved.length}</strong>
+            <strong><CountUp value={resolved.length} /></strong>
           </div>
         </div>
       </div>

@@ -168,6 +168,7 @@ function App() {
   return (
     <div className="app-shell">
       <Sidebar
+        onConnect={() => setConnectionOpen(true)}
         view={view}
         onNavigate={navigate}
         documentCount={documents.length}
@@ -184,7 +185,6 @@ function App() {
           onSearchSubmit={() => {
             if (view !== 'documents' && view !== 'wiki') navigate('documents')
           }}
-          onUpload={openUpload}
           onOpenConnection={() => setConnectionOpen(true)}
         />
 
@@ -193,10 +193,11 @@ function App() {
             {view === 'overview' ? (
               <OverviewPage
                 documents={documents}
-                reviewItems={reviewItems}
+                loading={documentsLoading}
+                error={documentsError}
+                connected={Boolean(apiKey)}
                 onNavigate={navigate}
-                onUpload={openUpload}
-                onOpenWiki={openWiki}
+                onConnect={() => setConnectionOpen(true)}
               />
             ) : null}
 

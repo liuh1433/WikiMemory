@@ -1,3 +1,4 @@
+import { Segments } from '../components/Segments'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -15,6 +16,7 @@ import { errorMessage, getPage } from '../api'
 import type { ClaimDetail, PageDetail } from '../api'
 import { SourcePageModal } from '../components/SourcePageModal'
 import { StatusBadge } from '../components/StatusBadge'
+import { CountUp } from '../components/OverviewMotion'
 import type { DocClaim, DocKind, DocStatus, Document } from '../data/mock'
 
 interface DocumentsPageProps {
@@ -196,15 +198,15 @@ export function DocumentsPage({
 
       <div className="doc-summary-row">
         <div className="summary-pill">
-          <strong>{counts.all}</strong>
+          <strong><CountUp value={counts.all} /></strong>
           <span>份资料</span>
         </div>
         <div className="summary-pill">
-          <strong>{counts.compiled}</strong>
+          <strong><CountUp value={counts.compiled} /></strong>
           <span>份已编译</span>
         </div>
         <div className="summary-pill">
-          <strong>{counts.compiling}</strong>
+          <strong><CountUp value={counts.compiling} /></strong>
           <span>个任务进行中</span>
         </div>
         <div className="summary-pill muted">
@@ -215,21 +217,15 @@ export function DocumentsPage({
 
       <section className="panel documents-panel">
         <div className="doc-toolbar">
-          <div className="segmented-tabs" role="tablist" aria-label="按状态筛选">
-            {statusFilters.map((item) => (
-              <button
-                type="button"
-                key={item.id}
-                role="tab"
-                aria-selected={statusFilter === item.id}
-                className={`segment ${statusFilter === item.id ? 'active' : ''}`}
-                onClick={() => setStatusFilter(item.id)}
-              >
-                {item.label}
-                <span>{counts[item.id]}</span>
-              </button>
-            ))}
-          </div>
+          <Segments
+            label="按状态筛选"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            options={statusFilters.map(({ id, label }) => ({
+              id,
+              content: <>{label}<span>{counts[id]}</span></>,
+            }))}
+          />
 
           <div className="toolbar-right">
             <label className="select-control">

@@ -10,6 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { RichText } from '../components/RichText'
+import { CountUp } from '../components/OverviewMotion'
 import { askPresets, evidence, wikiPages } from '../data/mock'
 import type { AnswerBlock, AskPreset } from '../data/mock'
 
@@ -319,7 +320,7 @@ export function AskPage({ onOpenWiki }: AskPageProps) {
               <div className="eyebrow">EVIDENCE</div>
               <h2>证据面板</h2>
             </div>
-            <span className="count-bubble">{evidenceCount}</span>
+            <span className="count-bubble"><CountUp value={evidenceCount} /></span>
           </div>
 
           {evidenceCount > 0 ? (

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Bell, KeyRound, Search, Upload } from 'lucide-react'
+import { Bell, KeyRound, Search } from 'lucide-react'
 import type { ViewKey } from '../data/mock'
 
 interface TopbarProps {
@@ -7,7 +7,6 @@ interface TopbarProps {
   search: string
   onSearchChange: (value: string) => void
   onSearchSubmit: () => void
-  onUpload: () => void
   onOpenConnection: () => void
 }
 
@@ -24,7 +23,6 @@ export function Topbar({
   search,
   onSearchChange,
   onSearchSubmit,
-  onUpload,
   onOpenConnection,
 }: TopbarProps) {
   const inputRef = useRef<HTMLInputElement>(null)
@@ -79,10 +77,6 @@ export function Topbar({
           <span className="notification-dot" />
         </button>
 
-        <button type="button" className="primary-button compact" onClick={onUpload}>
-          <Upload size={15} />
-          上传文档
-        </button>
       </div>
     </header>
   )
